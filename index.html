@@ -105,7 +105,7 @@ $('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="rou
 for(let i=0;i<players();i++)['score','yakuman'].forEach(k=>['Plus','Minus'].forEach(s=>{const el=$(k+s+i);if(el)el.addEventListener('input',()=>{data.draft=data.draft||{};data.draft[k+s+i]=el.value;persist()})}));
 $('roundList').innerHTML=renderHistory();
 }
-function setFirst(winner){const n=players();let others=0;for(let i=0;i<n;i++)if(i!==winner)others+=Number($('scorePlus'+i)?.value||0)-Number($('scoreMinus'+i)?.value||0);const target=-others;const plus=$('scorePlus'+winner),minus=$('scoreMinus'+winner);if(!plus||!minus)return;plus.value=target>0?target:'';minus.value=target<0?Math.abs(target):'';data.draft=data.draft||{};data.draft['scorePlus'+winner]=plus.value;data.draft['scoreMinus'+winner]=minus.value;persist();}
+function setFirst(winner){const n=players();let others=0;for(let i=0;i<n;i++)if(i!==winner)others+=Number($('scorePlus'+i)?.value||0)-Number($('scoreMinus'+i)?.value||0);const target=-others;const plus=$('scorePlus'+winner),minus=$('scoreMinus'+winner);if(!plus||!minus)return;plus.value=target>=0?String(target):'';minus.value=target<0?String(Math.abs(target)):'';data.draft=data.draft||{};data.draft['scorePlus'+winner]=plus.value;data.draft['scoreMinus'+winner]=minus.value;persist();}
 function calcRound(raw){
 const n=players(), sorted=raw.map((p,i)=>({i,score:Number(p.score||0)})).sort((a,b)=>b.score-a.score);
 const ranks=Array(n);let pos=0;
