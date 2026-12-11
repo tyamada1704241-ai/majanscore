@@ -55,9 +55,9 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <div class="panel">
 <h2>追加ルール</h2>
 <div class="toggleline"><label for="tobiOn">トビ賞を設定する</label><input id="tobiOn" type="checkbox"></div>
-<div id="tobiBox" class="grid hidden"><div class="field"><label>トビ賞（ハマー）</label><input id="tobiVal" type="number" value="10"></div></div>
+<div id="tobiBox" class="grid hidden"><p class="notice">金額は対局入力でプレイヤーごとにプラス・マイナス入力します。</p></div>
 <div class="toggleline"><label for="yakitoriOn">やきとりを設定する</label><input id="yakitoriOn" type="checkbox"></div>
-<div id="yakitoriBox" class="grid hidden"><div class="field"><label>やきとり罰符（ハマー／人）</label><input id="yakitoriVal" type="number" value="10"></div></div>
+<div id="yakitoriBox" class="grid hidden"><p class="notice">金額は対局入力でプレイヤーごとにプラス・マイナス入力します。</p></div>
 <div class="toggleline"><label for="chipOn">チップあり</label><input id="chipOn" type="checkbox"></div>
 <div id="chipBox" class="grid hidden"><div class="field"><label>チップ1枚（ハマー）</label><select id="chipVal"></select></div></div>
 <div class="toggleline"><label for="feeOn">場代あり</label><input id="feeOn" type="checkbox"></div>
@@ -97,7 +97,7 @@ function val(id){return $(id).value}
 function syncFromUI(){
 data.mode=Number(val('mode'));data.start=Number(val('start'));data.ret=Number(val('return'));data.rate=Number(val('rate'))||0;
 data.names=Array.from({length:4},(_,i)=>$('name'+i)?.value||('プレイヤー'+(i+1)));
-data.tobiOn=$('tobiOn').checked;data.tobiVal=Number(val('tobiVal'))||0;data.yakitoriOn=$('yakitoriOn').checked;data.yakitoriVal=Number(val('yakitoriVal'))||0;
+data.tobiOn=$('tobiOn').checked;data.yakitoriOn=$('yakitoriOn').checked;
 data.chipOn=$('chipOn').checked;data.chipVal=Number(val('chipVal'));data.feeOn=$('feeOn').checked;data.feeVal=Number(val('feeVal'));data.feeRank=Number(val('feeRank'));data.yakumanOn=$('yakumanOn').checked;
 data.uma4=Array.from({length:4},(_,i)=>Number($('uma4_'+i)?.value)||0);data.uma3=Array.from({length:3},(_,i)=>Number($('uma3_'+i)?.value)||0);
 }
@@ -106,34 +106,34 @@ $('mode').value=data.mode;$('start').value=data.start;$('return').value=data.ret
 $('players').innerHTML=Array.from({length:4},(_,i)=>'<div class="playerSetup '+(i>=players()?'hidden':'')+'"><div class="seat">'+(i+1)+'</div><input id="name'+i+'" maxlength="12" value="'+esc(data.names[i])+'" placeholder="プレイヤー名"></div>').join('');
 $('umaFields').innerHTML=Array.from({length:players()},(_,i)=>'<div class="field"><label>'+(i+1)+'位</label><select id="uma'+players()+'_'+i+'">'+[-30,-20,-10,0,10,20,30].map(v=>'<option value="'+v+'"'+(Number(players()===4?data.uma4[i]:data.uma3[i])===v?' selected':'')+'>'+(v>0?'+':'')+v+'</option>').join('')+'</select></div>').join('');
 ['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).checked=!!data[id]);
-$('tobiVal').value=data.tobiVal;$('yakitoriVal').value=data.yakitoriVal;$('chipVal').value=data.chipVal;$('feeVal').value=data.feeVal;$('feeRank').value=data.feeRank||4;
+$('chipVal').value=data.chipVal;$('feeVal').value=data.feeVal;$('feeRank').value=data.feeRank||4;
 ['tobiBox','yakitoriBox','chipBox','feeBox','yakumanBox'].forEach((id,i)=>$(id).classList.toggle('hidden',![$('tobiOn').checked,$('yakitoriOn').checked,$('chipOn').checked,$('feeOn').checked,$('yakumanOn').checked][i]));
 $('chipVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*100)+'">'+((i+1)*100)+'</option>').join('');$('chipVal').value=data.chipVal;
 
 }
 function renderInputs(){
 $('roundCount').textContent='第'+(data.rounds.length+1)+'回';
-$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">終了時の点数</span></div><div class="grid"><div class="field"><label>持ち点</label><input id="score'+i+'" type="number" step="any" inputmode="decimal" placeholder="例 35000"></div>'+(data.chipOn?'<div class="field"><label>チップ枚数（±）</label><input id="chip'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakumanOn?'<div class="field"><label>役満祝儀（ハマー ±）</label><input id="yakuman'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakitoriOn?'<div class="field"><label>やきとり</label><select id="yakitori'+i+'"><option value="0">なし</option><option value="1">あり</option></select></div>':'')+'</div></div>').join('');
+$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">終了時の点数</span></div><div class="grid"><div class="field"><label>持ち点</label><input id="score'+i+'" type="number" step="any" inputmode="decimal" placeholder="例 35000"></div><div class="field"><label>順位（同点時に選択）</label><select id="rank'+i+'"><option value="">自動</option>'+Array.from({length:players()},(_,k)=>'<option value="'+(k+1)+'">'+(k+1)+'位</option>').join('')+'</select></div>'+(data.chipOn?'<div class="field"><label>チップ枚数（±）</label><input id="chip'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.tobiOn?'<div class="field"><label>トビ賞（ハマー ±）</label><input id="tobi'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakitoriOn?'<div class="field"><label>やきとり（ハマー ±）</label><input id="yakitori'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakumanOn?'<div class="field"><label>役満祝儀（ハマー ±）</label><input id="yakuman'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+'</div></div>').join('');
 
-for(let i=0;i<players();i++){['score','chip','yakuman','yakitori'].forEach(k=>{const el=$(k+i);if(!el)return;const key=k+i;if(data.draft&&data.draft[key]!==undefined)el.value=data.draft[key];const save=()=>{data.draft=data.draft||{};data.draft[key]=el.value;persist()};el.addEventListener('input',save);el.addEventListener('change',save)})}
+for(let i=0;i<players();i++){['score','rank','chip','tobi','yakuman','yakitori'].forEach(k=>{const el=$(k+i);if(!el)return;const key=k+i;if(data.draft&&data.draft[key]!==undefined)el.value=data.draft[key];const save=()=>{data.draft=data.draft||{};data.draft[key]=el.value;persist()};el.addEventListener('input',save);el.addEventListener('change',save)})}
 $('roundList').innerHTML=renderHistory();
 }
 function calcRound(raw){
 const n=players(), sorted=raw.map((p,i)=>({i,score:p.score})).sort((a,b)=>b.score-a.score);
 let ranks=Array(n);let pos=0;
 while(pos<n){let end=pos+1;while(end<n&&sorted[end].score===sorted[pos].score)end++;let avg=((pos+1)+end)/2;for(let j=pos;j<end;j++)ranks[sorted[j].i]=avg;pos=end}
+for(let i=0;i<n;){let j=i+1;while(j<n&&sorted[j].score===sorted[i].score)j++;if(j-i>1){const tied=sorted.slice(i,j);const chosen=tied.map(x=>Number(raw[x.i].rankChoice||0));if(chosen.some(v=>!v))throw new Error('同じ点数のプレイヤーは、全員の順位を選択してください。');if(new Set(chosen).size!==chosen.length)throw new Error('同点の順位が重複しています。順位を選び直してください。');tied.forEach((x,k)=>ranks[x.i]=chosen[k]);}i=j;}
 const uma=n===4?data.uma4:data.uma3;
-let out=raw.map((p,i)=>{let rank=ranks[i],u=0;for(let k=Math.floor(rank);k<=Math.ceil(rank);k++)if(k>=1&&k<=n)u+=uma[k-1]/(Math.ceil(rank)-Math.floor(rank)+1);return {...p,rank,base:(p.score-data.ret)/1000*data.rate,uma:u,chip:(p.chips||0)*(data.chipOn?data.chipVal:0),yakuman:(p.yakuman||0)*(data.yakumanOn?1:0),yakitori:0,tobi:0,fee:0}});
+let out=raw.map((p,i)=>{let rank=ranks[i],u=0;for(let k=Math.floor(rank);k<=Math.ceil(rank);k++)if(k>=1&&k<=n)u+=uma[k-1]/(Math.ceil(rank)-Math.floor(rank)+1);return {...p,rank,base:(p.score-data.ret)/1000*data.rate,uma:u,chip:(p.chips||0)*(data.chipOn?data.chipVal:0),yakuman:data.yakumanOn?(p.yakuman||0):0,yakitori:data.yakitoriOn?(p.yakitori||0):0,tobi:data.tobiOn?(p.tobi||0):0,fee:0}});
 if(data.feeOn){const payRank=Math.min(Number(data.feeRank||4),n);const payer=out.find(p=>Math.round(p.rank)===payRank);if(payer)payer.fee=-data.feeVal;}
-if(data.tobiOn){let bust=out.filter(p=>p.score<0);if(bust.length){out.forEach(p=>{if(p.score>=0)p.tobi+=data.tobiVal*bust.length;else p.tobi-=data.tobiVal*(n-bust.length)})}}
-if(data.yakitoriOn){let birds=out.filter(p=>p.isYakitori);if(birds.length){let each=data.yakitoriVal*birds.length/(n-birds.length||1);out.forEach(p=>p.yakitori=p.isYakitori?-data.yakitoriVal:each)}}
+
 out.forEach(p=>p.total=p.base+p.uma+p.chip+p.yakuman+p.yakitori+p.tobi+p.fee);
 return out;
 }
 function addRound(){
 syncFromUI();let raw=[];
-for(let i=0;i<players();i++){let s=$('score'+i).value;if(s===''){alert(data.names[i]+'の持ち点を入力してください');return}raw.push({name:data.names[i],score:Number(s),chips:Number($('chip'+i)?.value||0),yakuman:Number($('yakuman'+i)?.value||0),isYakitori:$('yakitori'+i)?.value==='1'})}
-const result=calcRound(raw);data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');}
+for(let i=0;i<players();i++){let s=$('score'+i).value;if(s===''){alert(data.names[i]+'の持ち点を入力してください');return}raw.push({name:data.names[i],score:Number(s),rankChoice:Number($('rank'+i)?.value||0),chips:Number($('chip'+i)?.value||0),tobi:Number($('tobi'+i)?.value||0),yakitori:Number($('yakitori'+i)?.value||0),yakuman:Number($('yakuman'+i)?.value||0)})}
+let result;try{result=calcRound(raw)}catch(e){alert(e.message);return}data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');}
 function fmt(x){return (x>0?'+':'')+Number(x.toFixed(2)).toLocaleString('ja-JP',{maximumFractionDigits:2})}
 function renderHistory(){
 if(!data.rounds.length)return '<p class="notice">まだ対局が記録されていません。</p>';
