@@ -41,44 +41,34 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <h2>対局の基本設定 <span class="sub">最初に設定</span></h2>
 <div class="grid">
 <div class="field"><label>対局形式</label><select id="mode"><option value="4">4人打ち</option><option value="3">3人打ち</option></select></div>
-<div class="field"><label>持ち点</label><select id="start"><option selected>25000</option><option>30000</option><option>35000</option></select></div>
-<div class="field"><label>返し点</label><select id="return"><option selected>25000</option><option>30000</option><option>35000</option><option>40000</option></select></div>
-<div class="field"><label>レート（ハマー／スコア1点）</label><input id="rate" type="number" step="any" value="100"></div>
+<div class="field"><label>レート（テンピン=100）</label><input id="rate" type="number" step="any" value="100"></div>
 </div>
 <div id="players"></div>
 <p class="notice">名前を入力してください。3人打ちに切り替えると4人目は集計対象外になります。</p>
 </div>
 <div class="panel">
-<h2>順位ウマ（スコア）</h2><div id="umaFields" class="grid"></div>
-<p class="notice">順位ウマは自由に変更できます。初期値は4人打ち：+30 / +10 / -10 / -30、3人打ち：+30 / 0 / -30です。</p>
-</div>
-<div class="panel">
 <h2>追加ルール</h2>
-<div class="toggleline"><label for="tobiOn">トビ賞を設定する</label><input id="tobiOn" type="checkbox"></div>
-<div id="tobiBox" class="grid hidden"><p class="notice">金額は対局入力でプレイヤーごとにプラス・マイナス入力します。</p></div>
-<div class="toggleline"><label for="yakitoriOn">やきとりを設定する</label><input id="yakitoriOn" type="checkbox"></div>
-<div id="yakitoriBox" class="grid hidden"><p class="notice">金額は対局入力でプレイヤーごとにプラス・マイナス入力します。</p></div>
 <div class="toggleline"><label for="chipOn">チップあり</label><input id="chipOn" type="checkbox"></div>
 <div id="chipBox" class="grid hidden"><div class="field"><label>チップ1枚（ハマー）</label><select id="chipVal"></select></div></div>
 <div class="toggleline"><label for="feeOn">場代あり</label><input id="feeOn" type="checkbox"></div>
-<div id="feeBox" class="grid hidden"><div class="field"><label>場代（ハマー／1回）</label><select id="feeVal"><option>100</option><option>200</option><option>300</option></select></div><div class="field"><label>場代を払う順位</label><select id="feeRank"><option value="1">1位</option><option value="4">4位</option></select></div></div>
+<div id="feeBox" class="grid hidden"><div class="field"><label>場代（ハマー／1回）</label><select id="feeVal"><option>100</option><option>200</option><option selected>300</option></select></div><div class="field"><label>場代を払う順位</label><select id="feeRank"><option value="1">1位</option><option value="4">4位</option></select></div></div>
 <div class="toggleline"><label for="yakumanOn">役満祝儀あり</label><input id="yakumanOn" type="checkbox"></div>
 <div id="yakumanBox" class="grid hidden"><p class="notice">祝儀の金額は、対局入力画面でプレイヤーごとに入力します。</p></div>
 </div>
 <div class="panel">
-<h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn secondary" id="resetSettings">設定リセット</button><button class="btn danger" id="newDay">対局スタート</button></div><p class="notice">「設定リセット」は名前・持ち点・返し点・レート・ウマ・追加ルールを初期値に戻します。記録済みの対局結果は削除されません。</p>
+<h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn secondary" id="resetSettings">設定リセット</button><button class="btn danger" id="newDay">対局スタート</button></div><p class="notice">「設定リセット」は名前・レート・追加ルールを初期値に戻します。記録済みの対局結果は削除されません。</p>
 <p class="notice">入力内容・対局結果はこの端末のブラウザ内に自動保存されます。ブラウザのデータ削除や別端末への変更では引き継がれません。</p>
 </div>
 </section>
 <section id="entry" class="view hidden">
-<div class="panel"><h2>対局結果を入力 <span class="sub" id="roundCount">第1回</span></h2><p class="notice">終了時の持ち点を入力。チップはプラス・マイナスの枚数、役満は祝儀を受け取る回数を入力してください。</p>
+<div class="panel"><h2>対局結果を入力 <span class="sub" id="roundCount">第1回</span></h2><p class="notice">対局のスコアをプラス・マイナスで入力します。役満祝儀は順位判定に含めず、別途スコアとして加算します。チップは1日の最後にまとめて入力します。</p>
 <div id="roundInputs"></div>
 <div class="actions"><button class="btn" id="addRound">この対局を記録する</button><button class="btn secondary" id="clearRound">入力をクリア</button></div><p class="notice">記録後は順位・ハマーが自動計算され、次の対局入力欄に進みます。</p>
 </div>
 <div class="panel"><h2>記録済み対局</h2><div id="roundList"></div></div>
 </section>
 <section id="summary" class="view hidden">
-<div class="panel"><h2>1日の合計</h2><div id="totals"></div></div>
+<div class="panel hidden" id="chipsPanel"><h2>1日のチップ入力</h2><div id="dayChips"></div></div>
 <div class="panel"><h2>順位回数・確率</h2><div id="rankStats"></div></div>
 <div class="panel"><h2>対局一覧</h2><div id="history"></div></div>
 <div class="panel"><h2>スコアカード</h2><p class="notice">全対局の一覧・合計・順位確率を画像にします。iPhone/iPadでは共有メニューから「画像を保存」を選ぶと写真アプリに保存できます。</p><button class="btn" id="saveImage">📷 スコアカードを画像で保存</button><p id="saveMessage" class="notice"></p></div>
@@ -87,7 +77,7 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='majanscore_v1';
-const defaults=()=>({mode:4,start:25000,ret:25000,rate:100,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[30,10,-10,-30],uma3:[30,0,-30],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,feeRank:4,yakumanOn:false,rounds:[],dayChips:{},draft:{}});
+const defaults=()=>({mode:4,rate:100,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],chipOn:false,chipVal:100,feeOn:false,feeVal:300,feeRank:4,yakumanOn:false,rounds:[],dayChips:{},draft:{}});
 let data=load();
 function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(!saved._rulesV2){if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;d._rulesV2=true}if(d.feeRank==null)d.feeRank=4;if(JSON.stringify(d.uma4)==='[20,10,-10,-20]')d.uma4=[30,10,-10,-30];if(JSON.stringify(d.uma3)==='[20,0,-20]')d.uma3=[30,0,-30];if(!d.dayChips)d.dayChips={};return d}catch(e){return defaults()}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できません。端末の空き容量を確認してください。')}}
@@ -95,60 +85,42 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function players(){return Number(data.mode)}
 function val(id){return $(id).value}
 function syncFromUI(){
-data.mode=Number(val('mode'));data.start=Number(val('start'));data.ret=Number(val('return'));data.rate=Number(val('rate'))||0;
+data.mode=Number(val('mode'));data.rate=Number(val('rate'))||0;
 data.names=Array.from({length:4},(_,i)=>$('name'+i)?.value||('プレイヤー'+(i+1)));
-data.tobiOn=$('tobiOn').checked;data.yakitoriOn=$('yakitoriOn').checked;
 data.chipOn=$('chipOn').checked;data.chipVal=Number(val('chipVal'));data.feeOn=$('feeOn').checked;data.feeVal=Number(val('feeVal'));data.feeRank=Number(val('feeRank'));data.yakumanOn=$('yakumanOn').checked;
-data.uma4=Array.from({length:4},(_,i)=>Number($('uma4_'+i)?.value)||0);data.uma3=Array.from({length:3},(_,i)=>Number($('uma3_'+i)?.value)||0);
 }
 function renderSetup(){
-$('mode').value=data.mode;$('start').value=data.start;$('return').value=data.ret;$('rate').value=data.rate;
+$('mode').value=data.mode;$('rate').value=data.rate;
 $('players').innerHTML=Array.from({length:4},(_,i)=>'<div class="playerSetup '+(i>=players()?'hidden':'')+'"><div class="seat">'+(i+1)+'</div><input id="name'+i+'" maxlength="12" value="'+esc(data.names[i])+'" placeholder="プレイヤー名"></div>').join('');
-$('umaFields').innerHTML=Array.from({length:players()},(_,i)=>'<div class="field"><label>'+(i+1)+'位</label><select id="uma'+players()+'_'+i+'">'+[-30,-20,-10,0,10,20,30].map(v=>'<option value="'+v+'"'+(Number(players()===4?data.uma4[i]:data.uma3[i])===v?' selected':'')+'>'+(v>0?'+':'')+v+'</option>').join('')+'</select></div>').join('');
 ['chipOn','feeOn','yakumanOn'].forEach(id=>$(id).checked=!!data[id]);
-$('chipVal').value=data.chipVal;$('feeVal').value=data.feeVal;$('feeRank').value=data.feeRank||4;
-['tobiBox','yakitoriBox','chipBox','feeBox','yakumanBox'].forEach((id,i)=>$(id).classList.toggle('hidden',![$('tobiOn').checked,$('yakitoriOn').checked,$('chipOn').checked,$('feeOn').checked,$('yakumanOn').checked][i]));
 $('chipVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*100)+'">'+((i+1)*100)+'</option>').join('');$('chipVal').value=data.chipVal;
-
+$('feeVal').value=String(data.feeVal||300);$('feeRank').value=data.feeRank||4;
+['chipBox','feeBox','yakumanBox'].forEach((id,i)=>$(id).classList.toggle('hidden',![ $('chipOn').checked,$('feeOn').checked,$('yakumanOn').checked][i]));
 }
 function renderInputs(){
 $('roundCount').textContent='第'+(data.rounds.length+1)+'回';
-const pair=(k,label,i,legacyKey,placeholder='0')=>{
- const d=data.draft||{};let plus=d[k+'Plus'+i],minus=d[k+'Minus'+i];
- if(plus===undefined&&minus===undefined&&legacyKey&&d[legacyKey+i]!==undefined){const old=Number(d[legacyKey+i]||0);plus=String(Math.max(0,old));minus=String(Math.max(0,-old))}
- return '<div class="field"><label>'+label+'（＋）</label><input id="'+k+'Plus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(plus===undefined?'':esc(plus))+'" placeholder="'+placeholder+'"></div><div class="field"><label>'+label+'（−）</label><input id="'+k+'Minus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(minus===undefined?'':esc(minus))+'" placeholder="'+placeholder+'"></div>';
-};
-$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">対局終了時</span></div><div class="grid">'+pair('score','持ち点',i,'score','例 35000')+'<div class="field"><label>順位（同点時に選択）</label><select id="rank'+i+'"><option value="">自動</option>'+Array.from({length:players()},(_,k)=>'<option value="'+(k+1)+'">'+(k+1)+'位</option>').join('')+'</select></div>'+(data.chipOn?pair('chip','チップ枚数',i,'chip','0'):'')+(data.tobiOn?pair('tobi','トビ賞（ハマー）',i,'tobi','0'):'')+(data.yakitoriOn?pair('yakitori','やきとり（ハマー）',i,'yakitori','0'):'')+(data.yakumanOn?pair('yakuman','役満祝儀（ハマー）',i,'yakuman','0'):'')+'</div></div>').join('');
-for(let i=0;i<players();i++){
- const rank=$('rank'+i);if(data.draft&&data.draft['rank'+i]!==undefined)rank.value=data.draft['rank'+i];
- const save=(key,el)=>{data.draft=data.draft||{};data.draft[key]=el.value;persist()};
- ['score','chip','tobi','yakitori','yakuman'].forEach(k=>[k+'Plus'+i,k+'Minus'+i].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',()=>save(id,el));el.addEventListener('change',()=>save(id,el))}}));
- rank.addEventListener('change',()=>save('rank'+i,rank));
-}
+const pair=(k,label,i)=>'<div class="field"><label>'+label+'（＋）</label><input id="'+k+'Plus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(data.draft?.[k+'Plus'+i]??'')+'" placeholder="0"></div><div class="field"><label>'+label+'（−）</label><input id="'+k+'Minus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(data.draft?.[k+'Minus'+i]??'')+'" placeholder="0"></div>';
+$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span></div><div class="grid">'+pair('score','スコア',i)+(data.yakumanOn?pair('yakuman','役満祝儀（スコア）',i):'')+'</div></div>').join('');
+for(let i=0;i<players();i++)['score','yakuman'].forEach(k=>['Plus','Minus'].forEach(s=>{const el=$(k+s+i);if(el)el.addEventListener('input',()=>{data.draft=data.draft||{};data.draft[k+s+i]=el.value;persist()})}));
 $('roundList').innerHTML=renderHistory();
 }
 function calcRound(raw){
-const n=players(), sorted=raw.map((p,i)=>({i,score:p.score})).sort((a,b)=>b.score-a.score);
-let ranks=Array(n);let pos=0;
-while(pos<n){let end=pos+1;while(end<n&&sorted[end].score===sorted[pos].score)end++;let avg=((pos+1)+end)/2;for(let j=pos;j<end;j++)ranks[sorted[j].i]=avg;pos=end}
-for(let i=0;i<n;){let j=i+1;while(j<n&&sorted[j].score===sorted[i].score)j++;if(j-i>1){const tied=sorted.slice(i,j);const chosen=tied.map(x=>Number(raw[x.i].rankChoice||0));if(chosen.some(v=>!v))throw new Error('同じ点数のプレイヤーは、全員の順位を選択してください。');if(new Set(chosen).size!==chosen.length)throw new Error('同点の順位が重複しています。順位を選び直してください。');tied.forEach((x,k)=>ranks[x.i]=chosen[k]);}i=j;}
-if(new Set(ranks).size!==n||ranks.some(v=>!Number.isInteger(v)||v<1||v>n))throw new Error('同点の順位は、他のプレイヤーと重ならないように選択してください。');
-const uma=n===4?data.uma4:data.uma3;
-let out=raw.map((p,i)=>{let rank=ranks[i],u=0;for(let k=Math.floor(rank);k<=Math.ceil(rank);k++)if(k>=1&&k<=n)u+=uma[k-1]/(Math.ceil(rank)-Math.floor(rank)+1);return {...p,rank,base:(p.score-data.ret)/1000*data.rate,uma:u,chip:(p.chips||0)*(data.chipOn?data.chipVal:0),yakuman:data.yakumanOn?(p.yakuman||0):0,yakitori:data.yakitoriOn?(p.yakitori||0):0,tobi:data.tobiOn?(p.tobi||0):0,fee:0}});
-if(data.feeOn){const payRank=Math.min(Number(data.feeRank||4),n);const payer=out.find(p=>Math.round(p.rank)===payRank);if(payer)payer.fee=-data.feeVal;}
-
-out.forEach(p=>p.total=p.base+p.uma+p.chip+p.yakuman+p.yakitori+p.tobi+p.fee);
+const n=players(), sorted=raw.map((p,i)=>({i,score:Number(p.score||0)})).sort((a,b)=>b.score-a.score);
+const ranks=Array(n);let pos=0;
+while(pos<n){let end=pos+1;while(end<n&&sorted[end].score===sorted[pos].score)end++;const avg=(pos+1+end)/2;for(let j=pos;j<end;j++)ranks[sorted[j].i]=avg;pos=end}
+let out=raw.map((p,i)=>{const rank=ranks[i],yakuman=Number(p.yakuman||0);return {...p,rank,yakuman,fee:0,total:(Number(p.score||0)+yakuman)*data.rate}});
+if(data.feeOn){const payer=out.find(p=>Math.round(p.rank)===Math.min(Number(data.feeRank||4),n));if(payer)payer.fee=-Number(data.feeVal||300);}
+out.forEach(p=>p.total+=p.fee);
 return out;
 }
 function addRound(){
-syncFromUI();let raw=[];
-const net=(k,i)=>Number($(k+'Plus'+i)?.value||0)-Number($(k+'Minus'+i)?.value||0);
+syncFromUI();const raw=[],net=(k,i)=>Number($(k+'Plus'+i)?.value||0)-Number($(k+'Minus'+i)?.value||0);
 for(let i=0;i<players();i++){
  const plus=$('scorePlus'+i).value,minus=$('scoreMinus'+i).value;
- if(plus===''&&minus===''){alert(data.names[i]+'の持ち点を入力してください');return}
- raw.push({name:data.names[i],score:net('score',i),rankChoice:Number($('rank'+i)?.value||0),chips:net('chip',i),tobi:net('tobi',i),yakitori:net('yakitori',i),yakuman:net('yakuman',i)});
+ if(plus===''&&minus===''){alert(data.names[i]+'のスコアを入力してください');return}
+ raw.push({name:data.names[i],score:net('score',i),yakuman:net('yakuman',i)});
 }
-let result;try{result=calcRound(raw)}catch(e){alert(e.message);return}
+const result=calcRound(raw);
 data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');
 }
 function fmt(x){return (x>0?'+':'')+Number(x.toFixed(2)).toLocaleString('ja-JP',{maximumFractionDigits:2})}
@@ -174,7 +146,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>swit
 $('mode').addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()});
 $('rate').addEventListener('change',()=>{syncFromUI();persist()});
 $('players').addEventListener('change',()=>{syncFromUI();persist()});
-['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()}));
+['chipOn','feeOn','yakumanOn'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()}));
 $('saveSetup').onclick=()=>{syncFromUI();persist();renderInputs();alert('設定を保存しました')};
 $('resetSettings').onclick=()=>{if(!confirm('設定を初期値に戻しますか？記録済みの対局結果は残ります。'))return;const rounds=data.rounds;const dayChips=data.dayChips||{};data=defaults();data.rounds=rounds;data.dayChips=dayChips;persist();renderSetup();renderInputs();renderSummary();alert('設定を初期値に戻しました')};
 $('addRound').onclick=addRound;
