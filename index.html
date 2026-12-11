@@ -123,6 +123,7 @@ const n=players(), sorted=raw.map((p,i)=>({i,score:p.score})).sort((a,b)=>b.scor
 let ranks=Array(n);let pos=0;
 while(pos<n){let end=pos+1;while(end<n&&sorted[end].score===sorted[pos].score)end++;let avg=((pos+1)+end)/2;for(let j=pos;j<end;j++)ranks[sorted[j].i]=avg;pos=end}
 for(let i=0;i<n;){let j=i+1;while(j<n&&sorted[j].score===sorted[i].score)j++;if(j-i>1){const tied=sorted.slice(i,j);const chosen=tied.map(x=>Number(raw[x.i].rankChoice||0));if(chosen.some(v=>!v))throw new Error('同じ点数のプレイヤーは、全員の順位を選択してください。');if(new Set(chosen).size!==chosen.length)throw new Error('同点の順位が重複しています。順位を選び直してください。');tied.forEach((x,k)=>ranks[x.i]=chosen[k]);}i=j;}
+if(new Set(ranks).size!==n||ranks.some(v=>!Number.isInteger(v)||v<1||v>n))throw new Error('同点の順位は、他のプレイヤーと重ならないように選択してください。');
 const uma=n===4?data.uma4:data.uma3;
 let out=raw.map((p,i)=>{let rank=ranks[i],u=0;for(let k=Math.floor(rank);k<=Math.ceil(rank);k++)if(k>=1&&k<=n)u+=uma[k-1]/(Math.ceil(rank)-Math.floor(rank)+1);return {...p,rank,base:(p.score-data.ret)/1000*data.rate,uma:u,chip:(p.chips||0)*(data.chipOn?data.chipVal:0),yakuman:data.yakumanOn?(p.yakuman||0):0,yakitori:data.yakitoriOn?(p.yakitori||0):0,tobi:data.tobiOn?(p.tobi||0):0,fee:0}});
 if(data.feeOn){const payRank=Math.min(Number(data.feeRank||4),n);const payer=out.find(p=>Math.round(p.rank)===payRank);if(payer)payer.fee=-data.feeVal;}
