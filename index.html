@@ -66,7 +66,7 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <div id="yakumanBox" class="grid hidden"><p class="notice">祝儀の金額は、対局入力画面でプレイヤーごとに入力します。</p></div>
 </div>
 <div class="panel">
-<h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn secondary" id="resetSettings">設定リセット</button><button class="btn danger" id="newDay">新しい1日を始める</button></div><p class="notice">「設定リセット」は名前・持ち点・返し点・レート・ウマ・追加ルールを初期値に戻します。記録済みの対局結果は削除されません。</p>
+<h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn secondary" id="resetSettings">設定リセット</button><button class="btn danger" id="newDay">対局スタート</button></div><p class="notice">「設定リセット」は名前・持ち点・返し点・レート・ウマ・追加ルールを初期値に戻します。記録済みの対局結果は削除されません。</p>
 <p class="notice">入力内容・対局結果はこの端末のブラウザ内に自動保存されます。ブラウザのデータ削除や別端末への変更では引き継がれません。</p>
 </div>
 </section>
@@ -113,9 +113,18 @@ $('chipVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*10
 }
 function renderInputs(){
 $('roundCount').textContent='第'+(data.rounds.length+1)+'回';
-$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">終了時の点数</span></div><div class="grid"><div class="field"><label>持ち点</label><input id="score'+i+'" type="number" step="any" inputmode="decimal" placeholder="例 35000"></div><div class="field"><label>順位（同点時に選択）</label><select id="rank'+i+'"><option value="">自動</option>'+Array.from({length:players()},(_,k)=>'<option value="'+(k+1)+'">'+(k+1)+'位</option>').join('')+'</select></div>'+(data.chipOn?'<div class="field"><label>チップ枚数（±）</label><input id="chip'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.tobiOn?'<div class="field"><label>トビ賞（ハマー ±）</label><input id="tobi'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakitoriOn?'<div class="field"><label>やきとり（ハマー ±）</label><input id="yakitori'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakumanOn?'<div class="field"><label>役満祝儀（ハマー ±）</label><input id="yakuman'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+'</div></div>').join('');
-
-for(let i=0;i<players();i++){['score','rank','chip','tobi','yakuman','yakitori'].forEach(k=>{const el=$(k+i);if(!el)return;const key=k+i;if(data.draft&&data.draft[key]!==undefined)el.value=data.draft[key];const save=()=>{data.draft=data.draft||{};data.draft[key]=el.value;persist()};el.addEventListener('input',save);el.addEventListener('change',save)})}
+const pair=(k,label,i,legacyKey,placeholder='0')=>{
+ const d=data.draft||{};let plus=d[k+'Plus'+i],minus=d[k+'Minus'+i];
+ if(plus===undefined&&minus===undefined&&legacyKey&&d[legacyKey+i]!==undefined){const old=Number(d[legacyKey+i]||0);plus=String(Math.max(0,old));minus=String(Math.max(0,-old))}
+ return '<div class="field"><label>'+label+'（＋）</label><input id="'+k+'Plus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(plus===undefined?'':esc(plus))+'" placeholder="'+placeholder+'"></div><div class="field"><label>'+label+'（−）</label><input id="'+k+'Minus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(minus===undefined?'':esc(minus))+'" placeholder="'+placeholder+'"></div>';
+};
+$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">対局終了時</span></div><div class="grid">'+pair('score','持ち点',i,'score','例 35000')+'<div class="field"><label>順位（同点時に選択）</label><select id="rank'+i+'"><option value="">自動</option>'+Array.from({length:players()},(_,k)=>'<option value="'+(k+1)+'">'+(k+1)+'位</option>').join('')+'</select></div>'+(data.chipOn?pair('chip','チップ枚数',i,'chip','0'):'')+(data.tobiOn?pair('tobi','トビ賞（ハマー）',i,'tobi','0'):'')+(data.yakitoriOn?pair('yakitori','やきとり（ハマー）',i,'yakitori','0'):'')+(data.yakumanOn?pair('yakuman','役満祝儀（ハマー）',i,'yakuman','0'):'')+'</div></div>').join('');
+for(let i=0;i<players();i++){
+ const rank=$('rank'+i);if(data.draft&&data.draft['rank'+i]!==undefined)rank.value=data.draft['rank'+i];
+ const save=(key,el)=>{data.draft=data.draft||{};data.draft[key]=el.value;persist()};
+ ['score','chip','tobi','yakitori','yakuman'].forEach(k=>[k+'Plus'+i,k+'Minus'+i].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',()=>save(id,el));el.addEventListener('change',()=>save(id,el))}}));
+ rank.addEventListener('change',()=>save('rank'+i,rank));
+}
 $('roundList').innerHTML=renderHistory();
 }
 function calcRound(raw){
@@ -133,8 +142,15 @@ return out;
 }
 function addRound(){
 syncFromUI();let raw=[];
-for(let i=0;i<players();i++){let s=$('score'+i).value;if(s===''){alert(data.names[i]+'の持ち点を入力してください');return}raw.push({name:data.names[i],score:Number(s),rankChoice:Number($('rank'+i)?.value||0),chips:Number($('chip'+i)?.value||0),tobi:Number($('tobi'+i)?.value||0),yakitori:Number($('yakitori'+i)?.value||0),yakuman:Number($('yakuman'+i)?.value||0)})}
-let result;try{result=calcRound(raw)}catch(e){alert(e.message);return}data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');}
+const net=(k,i)=>Number($(k+'Plus'+i)?.value||0)-Number($(k+'Minus'+i)?.value||0);
+for(let i=0;i<players();i++){
+ const plus=$('scorePlus'+i).value,minus=$('scoreMinus'+i).value;
+ if(plus===''&&minus===''){alert(data.names[i]+'の持ち点を入力してください');return}
+ raw.push({name:data.names[i],score:net('score',i),rankChoice:Number($('rank'+i)?.value||0),chips:net('chip',i),tobi:net('tobi',i),yakitori:net('yakitori',i),yakuman:net('yakuman',i)});
+}
+let result;try{result=calcRound(raw)}catch(e){alert(e.message);return}
+data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');
+}
 function fmt(x){return (x>0?'+':'')+Number(x.toFixed(2)).toLocaleString('ja-JP',{maximumFractionDigits:2})}
 function renderHistory(){
 if(!data.rounds.length)return '<p class="notice">まだ対局が記録されていません。</p>';
