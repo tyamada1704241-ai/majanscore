@@ -96,6 +96,13 @@ data.chipOn=$('chipOn').checked;data.chipVal=Number(val('chipVal'));data.feeOn=$
 function renderSetup(){
 $('mode').value=data.mode;$('rate').value=data.rate;
 $('players').innerHTML=Array.from({length:4},(_,i)=>'<div class="playerSetup '+(i>=players()?'hidden':'')+'"><div class="seat">'+(i+1)+'</div><input id="name'+i+'" maxlength="12" value="'+esc(data.names[i])+'" placeholder="プレイヤー名"></div>').join('');
+Array.from({length:4},(_,i)=>$('name'+i)).forEach((el,i)=>{
+ el.addEventListener('input',()=>{
+  data.names[i]=el.value;
+  if(!data.rounds.length)delete data.draftParticipants;
+  persist();
+ });
+});
 ['chipOn','feeOn','yakumanOn'].forEach(id=>$(id).checked=!!data[id]);
 $('chipVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*100)+'">'+((i+1)*100)+'</option>').join('');$('chipVal').value=data.chipVal;
 $('feeVal').value=String(data.feeVal||300);const last=players();$('feeRank').innerHTML='<option value="1">1位</option><option value="'+last+'">'+last+'位</option>';if(Number(data.feeRank)!==1&&Number(data.feeRank)!==last)data.feeRank=last;$('feeRank').value=String(data.feeRank||last);
