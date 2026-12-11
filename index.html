@@ -41,9 +41,9 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <h2>対局の基本設定 <span class="sub">最初に設定</span></h2>
 <div class="grid">
 <div class="field"><label>対局形式</label><select id="mode"><option value="4">4人打ち</option><option value="3">3人打ち</option></select></div>
-<div class="field"><label>持ち点</label><select id="start"><option>25000</option><option selected>30000</option><option>35000</option></select></div>
-<div class="field"><label>返し点</label><select id="return"><option>25000</option><option selected>30000</option><option>35000</option><option>40000</option></select></div>
-<div class="field"><label>レート（ハマー／1,000点）</label><input id="rate" type="number" min="0" step="0.1" value="10"></div>
+<div class="field"><label>持ち点</label><select id="start"><option selected>25000</option><option>30000</option><option>35000</option></select></div>
+<div class="field"><label>返し点</label><select id="return"><option selected>25000</option><option>30000</option><option>35000</option><option>40000</option></select></div>
+<div class="field"><label>レート（ハマー／1,000点）</label><input id="rate" type="number" step="any" value="100"></div>
 </div>
 <div id="players"></div>
 <p class="notice">名前を入力してください。3人打ちに切り替えると4人目は集計対象外になります。</p>
@@ -61,9 +61,9 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <div class="toggleline"><label for="chipOn">チップあり</label><input id="chipOn" type="checkbox"></div>
 <div id="chipBox" class="grid hidden"><div class="field"><label>チップ1枚（ハマー）</label><select id="chipVal"></select></div></div>
 <div class="toggleline"><label for="feeOn">場代あり</label><input id="feeOn" type="checkbox"></div>
-<div id="feeBox" class="grid hidden"><div class="field"><label>場代（ハマー／1人・1回）</label><select id="feeVal"><option>100</option><option>200</option><option>300</option></select></div></div>
+<div id="feeBox" class="grid hidden"><div class="field"><label>場代（ハマー／1回）</label><select id="feeVal"><option>100</option><option>200</option><option>300</option></select></div><div class="field"><label>場代を払う順位</label><select id="feeRank"><option value="1">1位</option><option value="4">4位</option></select></div></div>
 <div class="toggleline"><label for="yakumanOn">役満祝儀あり</label><input id="yakumanOn" type="checkbox"></div>
-<div id="yakumanBox" class="grid hidden"><div class="field"><label>役満祝儀（ハマー／1回）</label><select id="yakumanVal"></select></div></div>
+<div id="yakumanBox" class="grid hidden"><p class="notice">祝儀の金額は、対局入力画面でプレイヤーごとに入力します。</p></div>
 </div>
 <div class="panel">
 <h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn danger" id="newDay">新しい1日を始める</button></div>
@@ -87,9 +87,9 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='majanscore_v1';
-const defaults=()=>({mode:4,start:30000,ret:30000,rate:10,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[20,10,-10,-20],uma3:[20,0,-20],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,yakumanOn:false,yakumanVal:1000,rounds:[],draft:{}});
+const defaults=()=>({mode:4,start:25000,ret:25000,rate:100,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[20,10,-10,-20],uma3:[20,0,-20],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,feeRank:4,yakumanOn:false,rounds:[],draft:{}});
 let data=load();
-function load(){try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}}
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;if(d.feeRank==null)d.feeRank=4;return d}catch(e){return defaults()}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できません。端末の空き容量を確認してください。')}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function players(){return Number(data.mode)}
@@ -98,22 +98,22 @@ function syncFromUI(){
 data.mode=Number(val('mode'));data.start=Number(val('start'));data.ret=Number(val('return'));data.rate=Number(val('rate'))||0;
 data.names=Array.from({length:4},(_,i)=>$('name'+i)?.value||('プレイヤー'+(i+1)));
 data.tobiOn=$('tobiOn').checked;data.tobiVal=Number(val('tobiVal'))||0;data.yakitoriOn=$('yakitoriOn').checked;data.yakitoriVal=Number(val('yakitoriVal'))||0;
-data.chipOn=$('chipOn').checked;data.chipVal=Number(val('chipVal'));data.feeOn=$('feeOn').checked;data.feeVal=Number(val('feeVal'));data.yakumanOn=$('yakumanOn').checked;data.yakumanVal=Number(val('yakumanVal'));
+data.chipOn=$('chipOn').checked;data.chipVal=Number(val('chipVal'));data.feeOn=$('feeOn').checked;data.feeVal=Number(val('feeVal'));data.feeRank=Number(val('feeRank'));data.yakumanOn=$('yakumanOn').checked;
 data.uma4=Array.from({length:4},(_,i)=>Number($('uma4_'+i)?.value)||0);data.uma3=Array.from({length:3},(_,i)=>Number($('uma3_'+i)?.value)||0);
 }
 function renderSetup(){
 $('mode').value=data.mode;$('start').value=data.start;$('return').value=data.ret;$('rate').value=data.rate;
 $('players').innerHTML=Array.from({length:4},(_,i)=>'<div class="playerSetup '+(i>=players()?'hidden':'')+'"><div class="seat">'+(i+1)+'</div><input id="name'+i+'" maxlength="12" value="'+esc(data.names[i])+'" placeholder="プレイヤー名"></div>').join('');
-$('umaFields').innerHTML=Array.from({length:players()},(_,i)=>'<div class="field"><label>'+(i+1)+'位</label><input id="uma'+players()+'_'+i+'" type="number" value="'+(players()===4?data.uma4[i]:data.uma3[i])+'"></div>').join('');
+$('umaFields').innerHTML=Array.from({length:players()},(_,i)=>'<div class="field"><label>'+(i+1)+'位</label><select id="uma'+players()+'_'+i+'">'+[-30,-20,-10,0,10,20,30].map(v=>'<option value="'+v+'"'+(Number(players()===4?data.uma4[i]:data.uma3[i])===v?' selected':'')+'>'+(v>0?'+':'')+v+'</option>').join('')+'</select></div>').join('');
 ['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).checked=!!data[id]);
-$('tobiVal').value=data.tobiVal;$('yakitoriVal').value=data.yakitoriVal;$('chipVal').value=data.chipVal;$('feeVal').value=data.feeVal;$('yakumanVal').value=data.yakumanVal;
+$('tobiVal').value=data.tobiVal;$('yakitoriVal').value=data.yakitoriVal;$('chipVal').value=data.chipVal;$('feeVal').value=data.feeVal;$('feeRank').value=data.feeRank||4;
 ['tobiBox','yakitoriBox','chipBox','feeBox','yakumanBox'].forEach((id,i)=>$(id).classList.toggle('hidden',![$('tobiOn').checked,$('yakitoriOn').checked,$('chipOn').checked,$('feeOn').checked,$('yakumanOn').checked][i]));
 $('chipVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*100)+'">'+((i+1)*100)+'</option>').join('');$('chipVal').value=data.chipVal;
-$('yakumanVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*1000)+'">'+((i+1)*1000)+'</option>').join('');$('yakumanVal').value=data.yakumanVal;
+
 }
 function renderInputs(){
 $('roundCount').textContent='第'+(data.rounds.length+1)+'回';
-$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">終了時の点数</span></div><div class="grid"><div class="field"><label>持ち点</label><input id="score'+i+'" type="number" inputmode="numeric" placeholder="例 35000"></div>'+(data.chipOn?'<div class="field"><label>チップ枚数（±）</label><input id="chip'+i+'" type="number" inputmode="numeric" value="0"></div>':'')+(data.yakumanOn?'<div class="field"><label>役満祝儀回数</label><input id="yakuman'+i+'" type="number" min="0" inputmode="numeric" value="0"></div>':'')+(data.yakitoriOn?'<div class="field"><label>やきとり</label><select id="yakitori'+i+'"><option value="0">なし</option><option value="1">あり</option></select></div>':'')+'</div></div>').join('');
+$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">終了時の点数</span></div><div class="grid"><div class="field"><label>持ち点</label><input id="score'+i+'" type="number" step="any" inputmode="decimal" placeholder="例 35000"></div>'+(data.chipOn?'<div class="field"><label>チップ枚数（±）</label><input id="chip'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakumanOn?'<div class="field"><label>役満祝儀（ハマー ±）</label><input id="yakuman'+i+'" type="number" step="any" inputmode="decimal" value="0"></div>':'')+(data.yakitoriOn?'<div class="field"><label>やきとり</label><select id="yakitori'+i+'"><option value="0">なし</option><option value="1">あり</option></select></div>':'')+'</div></div>').join('');
 
 for(let i=0;i<players();i++){['score','chip','yakuman','yakitori'].forEach(k=>{const el=$(k+i);if(!el)return;const key=k+i;if(data.draft&&data.draft[key]!==undefined)el.value=data.draft[key];const save=()=>{data.draft=data.draft||{};data.draft[key]=el.value;persist()};el.addEventListener('input',save);el.addEventListener('change',save)})}
 $('roundList').innerHTML=renderHistory();
@@ -123,7 +123,8 @@ const n=players(), sorted=raw.map((p,i)=>({i,score:p.score})).sort((a,b)=>b.scor
 let ranks=Array(n);let pos=0;
 while(pos<n){let end=pos+1;while(end<n&&sorted[end].score===sorted[pos].score)end++;let avg=((pos+1)+end)/2;for(let j=pos;j<end;j++)ranks[sorted[j].i]=avg;pos=end}
 const uma=n===4?data.uma4:data.uma3;
-let out=raw.map((p,i)=>{let rank=ranks[i],u=0;for(let k=Math.floor(rank);k<=Math.ceil(rank);k++)if(k>=1&&k<=n)u+=uma[k-1]/(Math.ceil(rank)-Math.floor(rank)+1);return {...p,rank,base:(p.score-data.ret)/1000*data.rate,uma:u,chip:(p.chips||0)*(data.chipOn?data.chipVal:0),yakuman:(p.yakuman||0)*(data.yakumanOn?data.yakumanVal:0),yakitori:0,tobi:0,fee:data.feeOn?-data.feeVal:0}});
+let out=raw.map((p,i)=>{let rank=ranks[i],u=0;for(let k=Math.floor(rank);k<=Math.ceil(rank);k++)if(k>=1&&k<=n)u+=uma[k-1]/(Math.ceil(rank)-Math.floor(rank)+1);return {...p,rank,base:(p.score-data.ret)/1000*data.rate,uma:u,chip:(p.chips||0)*(data.chipOn?data.chipVal:0),yakuman:(p.yakuman||0)*(data.yakumanOn?1:0),yakitori:0,tobi:0,fee:0}});
+if(data.feeOn){const payRank=Math.min(Number(data.feeRank||4),n);const payer=out.find(p=>Math.round(p.rank)===payRank);if(payer)payer.fee=-data.feeVal;}
 if(data.tobiOn){let bust=out.filter(p=>p.score<0);if(bust.length){out.forEach(p=>{if(p.score>=0)p.tobi+=data.tobiVal*bust.length;else p.tobi-=data.tobiVal*(n-bust.length)})}}
 if(data.yakitoriOn){let birds=out.filter(p=>p.isYakitori);if(birds.length){let each=data.yakitoriVal*birds.length/(n-birds.length||1);out.forEach(p=>p.yakitori=p.isYakitori?-data.yakitoriVal:each)}}
 out.forEach(p=>p.total=p.base+p.uma+p.chip+p.yakuman+p.yakitori+p.tobi+p.fee);
@@ -142,7 +143,7 @@ function deleteRound(no){if(!confirm('第'+no+'回を削除しますか？'))ret
 function renderSummary(){
 const n=players(), names=data.names.slice(0,n), total=names.map((name,i)=>({name,score:0,ham:0,chip:0,yakuman:0,fee:0,counts:Array(n).fill(0)}));
 data.rounds.forEach(r=>r.result.forEach(p=>{let t=total.find(x=>x.name===p.name);if(!t)return;t.score+=p.score;t.ham+=p.total;t.chip+=p.chip;t.yakuman+=p.yakuman;t.fee+=p.fee;t.counts[Math.max(0,Math.min(n-1,Math.round(p.rank)-1))]++}));
-$('totals').innerHTML='<div class="statGrid">'+total.map(t=>'<div class="stat"><span>'+esc(t.name)+'</span><b class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</b><span>ハマー合計</span></div>').join('')+'</div><table class="resultTable"><tr><th>名前</th><th>点数合計</th><th>ハマー</th></tr>'+total.map(t=>'<tr><td>'+esc(t.name)+'</td><td>'+t.score.toLocaleString()+'</td><td class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</td></tr>').join('')+'</table><p class="notice">ハマー＝（持ち点－返し点）÷1,000×レート＋ウマ＋チップ＋祝儀＋トビ賞＋やきとり－場代</p>';
+$('totals').innerHTML='<div class="statGrid">'+total.map(t=>'<div class="stat"><span>'+esc(t.name)+'</span><b class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</b><span>ハマー合計</span></div>').join('')+'</div><table class="resultTable"><tr><th>名前</th><th>点数合計</th><th>ハマー</th></tr>'+total.map(t=>'<tr><td>'+esc(t.name)+' <span class="sub">場代 '+fmt(t.fee)+'</span></td><td>'+t.score.toLocaleString()+'</td><td class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</td></tr>').join('')+'</table><p class="notice">ハマー＝（持ち点－返し点）÷1,000×レート＋ウマ＋チップ＋祝儀＋トビ賞＋やきとり－場代</p>';
 const games=data.rounds.length;
 $('rankStats').innerHTML=games?'<div class="rankBars">'+total.map(t=>'<div style="margin-bottom:12px"><b>'+esc(t.name)+'</b>'+t.counts.map((c,i)=>'<div class="rankRow"><span>'+(i+1)+'位 '+c+'回</span><div class="bar"><i style="width:'+(c/games*100)+'%"></i></div><span>'+Math.round(c/games*1000)/10+'%</span></div>').join('')+'</div>').join('')+'</div><p class="notice">確率＝各順位の回数 ÷ 対局数（'+games+'回）。同点は順位ウマを平均配分します。</p>':'<p class="notice">対局を記録すると順位回数・確率が表示されます。</p>';
 $('history').innerHTML=renderHistory();
