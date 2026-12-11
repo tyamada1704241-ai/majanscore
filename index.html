@@ -66,7 +66,7 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <div id="yakumanBox" class="grid hidden"><p class="notice">祝儀の金額は、対局入力画面でプレイヤーごとに入力します。</p></div>
 </div>
 <div class="panel">
-<h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn danger" id="newDay">新しい1日を始める</button></div>
+<h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn secondary" id="resetSettings">設定リセット</button><button class="btn danger" id="newDay">新しい1日を始める</button></div><p class="notice">「設定リセット」は名前・持ち点・返し点・レート・ウマ・追加ルールを初期値に戻します。記録済みの対局結果は削除されません。</p>
 <p class="notice">入力内容・対局結果はこの端末のブラウザ内に自動保存されます。ブラウザのデータ削除や別端末への変更では引き継がれません。</p>
 </div>
 </section>
@@ -156,6 +156,7 @@ $('mode').addEventListener('change',()=>{syncFromUI();renderSetup();persist();re
 $('players').addEventListener('change',()=>{syncFromUI();persist()});
 ['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()}));
 $('saveSetup').onclick=()=>{syncFromUI();persist();renderInputs();alert('設定を保存しました')};
+$('resetSettings').onclick=()=>{if(!confirm('設定を初期値に戻しますか？記録済みの対局結果は残ります。'))return;const rounds=data.rounds;data=defaults();data.rounds=rounds;persist();renderSetup();renderInputs();renderSummary();alert('設定を初期値に戻しました')};
 $('addRound').onclick=addRound;
 $('clearRound').onclick=()=>{data.draft={};persist();renderInputs()};
 $('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、新しい1日を始めますか？'))return;data.rounds=[];persist();renderInputs();renderSummary();switchTab('entry')};
