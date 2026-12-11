@@ -175,7 +175,7 @@ $('saveSetup').onclick=()=>{syncFromUI();persist();renderInputs();alert('設定�
 $('resetSettings').onclick=()=>{if(!confirm('設定を初期値に戻しますか？記録済みの対局結果は残ります。'))return;const rounds=data.rounds;data=defaults();data.rounds=rounds;persist();renderSetup();renderInputs();renderSummary();alert('設定を初期値に戻しました')};
 $('addRound').onclick=addRound;
 $('clearRound').onclick=()=>{data.draft={};persist();renderInputs()};
-$('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、新しい1日を始めますか？'))return;data.rounds=[];persist();renderInputs();renderSummary();switchTab('entry')};
+$('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、対局をスタートしますか？'))return;data.rounds=[];persist();renderInputs();renderSummary();switchTab('entry')};
 function canvasCard(){
 const n=players(),w=1000,pad=55,line=46,head=230,roundH=60+n*42,statsH=150+ n*110,h=head+data.rounds.length*roundH+statsH+pad*2;
 const c=document.createElement('canvas');c.width=w;c.height=Math.max(800,h);const x=c.getContext('2d');
