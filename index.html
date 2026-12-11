@@ -163,7 +163,7 @@ data.rounds.forEach(r=>r.result.forEach(p=>{let t=total.find(x=>x.name===p.name)
 const dayChipRows=names.map((name,i)=>{const v=data.dayChips[name]||{plus:0,minus:0};const chips=Number(v.plus||0)-Number(v.minus||0);const t=total[i];t.chip=chips*(data.chipOn?data.chipVal:0);t.ham+=t.chip;return '<div class="roundCard"><b>'+esc(name)+'</b><div class="grid"><div class="field"><label>チッププラス（枚）</label><input type="number" min="0" step="1" inputmode="numeric" id="dayChipPlus'+i+'" value="'+(v.plus||'')+'" placeholder="0"></div><div class="field"><label>チップマイナス（枚）</label><input type="number" min="0" step="1" inputmode="numeric" id="dayChipMinus'+i+'" value="'+(v.minus||'')+'" placeholder="0"></div></div></div>'}).join('');
 const feeTotal=total.reduce((s,t)=>s-t.fee,0);
 $('totals').innerHTML='<div class="statGrid">'+total.map(t=>'<div class="stat"><span>'+esc(t.name)+'</span><b class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</b><span>ハマー合計</span></div>').join('')+'</div><h3 style="font-size:14px;margin:18px 0 8px">1日のチップ入力</h3>'+dayChipRows+'<table class="resultTable"><tr><th>名前</th><th>スコア</th><th>ハマー</th></tr>'+total.map(t=>'<tr><td>'+esc(t.name)+'</td><td class="'+(t.score>=0?'pos':'neg')+'">'+fmt(t.score)+'</td><td class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</td></tr>').join('')+'<tr><td>場代</td><td>'+fmt(data.rate?feeTotal/data.rate:0)+'</td><td>'+fmt(feeTotal)+'</td></tr></table><p class="notice">スコア＝（持ち点－返し点）÷1,000＋ウマ＋トビ・やきとり・役満祝儀。ハマー＝スコア×レート＋チップ－場代。</p>';
-for(let i=0;i<n;i++){['Plus','Minus'].forEach(s=>{const el=$('dayChip'+s+i);el.addEventListener('input',()=>{data.dayChips=data.dayChips||{};data.dayChips[names[i]]=data.dayChips[names[i]]||{};data.dayChips[names[i]][s.toLowerCase()]=Number(el.value||0);persist();renderSummary()})})}
+for(let i=0;i<n;i++){['Plus','Minus'].forEach(s=>{const el=$('dayChip'+s+i);el.addEventListener('change',()=>{data.dayChips=data.dayChips||{};data.dayChips[names[i]]=data.dayChips[names[i]]||{};data.dayChips[names[i]][s.toLowerCase()]=Number(el.value||0);persist();renderSummary()})})}
 const games=data.rounds.length;
 $('rankStats').innerHTML=games?'<div class="rankBars">'+total.map(t=>'<div style="margin-bottom:12px"><b>'+esc(t.name)+'</b>'+t.counts.map((c,i)=>'<div class="rankRow"><span>'+(i+1)+'位 '+c+'回</span><div class="bar"><i style="width:'+(c/games*100)+'%"></i></div><span>'+Math.round(c/games*1000)/10+'%</span></div>').join('')+'</div>').join('')+'</div><p class="notice">確率＝各順位の回数 ÷ 対局数（'+games+'回）。</p>':'<p class="notice">対局を記録すると順位回数・確率が表示されます。</p>';
 $('history').innerHTML=renderHistory();
@@ -174,7 +174,19 @@ $('mode').addEventListener('change',()=>{syncFromUI();renderSetup();persist();re
 $('players').addEventListener('change',()=>{syncFromUI();persist()});
 ['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()}));
 $('saveSetup').onclick=()=>{syncFromUI();persist();renderInputs();alert('設定を保存しました')};
-$('resetSettings').onclick=()=>{if(!confirm('設定を初期値に戻しますか？記録済みの対局結果は残ります。'))return;const rounds=data.rounds;data=defaults();data.rounds=rounds;persist();renderSetup();renderInputs();renderSummary();alert('設定を初期値に戻しました')};
+$('resetSettings').onclick=()=>{if(!confirm('設定を初期値に戻しますか？記録済みの対局結果は残ります。'))return;const rounds=data.rounds;data=defaults();data.rounds=rounds;persist();function migrateLegacyRounds(){
+if(data._scoreV3)return;
+data.dayChips=data.dayChips||{};
+data.rounds.forEach(r=>{
+ if(!r.result||!r.result.length||r.result[0].points!==undefined)return;
+ const oldRaw=r.raw||[];
+ oldRaw.forEach(p=>{if(data.chipOn&&p.chips){const v=data.dayChips[p.name]||{plus:0,minus:0};if(p.chips>0)v.plus+=p.chips;else v.minus+=Math.abs(p.chips);data.dayChips[p.name]=v;}});
+ const raw=oldRaw.map(p=>({name:p.name,points:Number(p.score||0),rankChoice:Number(p.rankChoice||0),tobi:Number(p.tobi||0),yakitori:Number(p.yakitori||0),yakuman:Number(p.yakuman||0)}));
+ try{r.result=calcRound(raw);r.raw=raw;}catch(e){}
+});
+data._scoreV3=true;persist();
+}
+migrateLegacyRounds();renderSetup();renderInputs();renderSummary();alert('設定を初期値に戻しました')};
 $('addRound').onclick=addRound;
 $('clearRound').onclick=()=>{data.draft={};persist();renderInputs()};
 $('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、対局をスタートしますか？'))return;data.rounds=[];data.dayChips={};persist();renderInputs();renderSummary();switchTab('entry')};
