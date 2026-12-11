@@ -87,7 +87,7 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='majanscore_v1';
-const defaults=()=>({mode:4,start:30000,ret:30000,rate:10,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[20,10,-10,-20],uma3:[20,0,-20],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,yakumanOn:false,yakumanVal:1000,rounds:[]});
+const defaults=()=>({mode:4,start:30000,ret:30000,rate:10,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[20,10,-10,-20],uma3:[20,0,-20],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,yakumanOn:false,yakumanVal:1000,rounds:[],draft:{}});
 let data=load();
 function load(){try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できません。端末の空き容量を確認してください。')}}
@@ -114,6 +114,8 @@ $('yakumanVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)
 function renderInputs(){
 $('roundCount').textContent='第'+(data.rounds.length+1)+'回';
 $('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">終了時の点数</span></div><div class="grid"><div class="field"><label>持ち点</label><input id="score'+i+'" type="number" inputmode="numeric" placeholder="例 35000"></div>'+(data.chipOn?'<div class="field"><label>チップ枚数（±）</label><input id="chip'+i+'" type="number" inputmode="numeric" value="0"></div>':'')+(data.yakumanOn?'<div class="field"><label>役満祝儀回数</label><input id="yakuman'+i+'" type="number" min="0" inputmode="numeric" value="0"></div>':'')+(data.yakitoriOn?'<div class="field"><label>やきとり</label><select id="yakitori'+i+'"><option value="0">なし</option><option value="1">あり</option></select></div>':'')+'</div></div>').join('');
+
+for(let i=0;i<players();i++){['score','chip','yakuman','yakitori'].forEach(k=>{const el=$(k+i);if(!el)return;const key=k+i;if(data.draft&&data.draft[key]!==undefined)el.value=data.draft[key];const save=()=>{data.draft=data.draft||{};data.draft[key]=el.value;persist()};el.addEventListener('input',save);el.addEventListener('change',save)})}
 $('roundList').innerHTML=renderHistory();
 }
 function calcRound(raw){
@@ -130,7 +132,7 @@ return out;
 function addRound(){
 syncFromUI();let raw=[];
 for(let i=0;i<players();i++){let s=$('score'+i).value;if(s===''){alert(data.names[i]+'の持ち点を入力してください');return}raw.push({name:data.names[i],score:Number(s),chips:Number($('chip'+i)?.value||0),yakuman:Number($('yakuman'+i)?.value||0),isYakitori:$('yakitori'+i)?.value==='1'})}
-const result=calcRound(raw);data.rounds.push({number:data.rounds.length+1,raw,result});persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');}
+const result=calcRound(raw);data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');}
 function fmt(x){return (x>0?'+':'')+Number(x.toFixed(2)).toLocaleString('ja-JP',{maximumFractionDigits:2})}
 function renderHistory(){
 if(!data.rounds.length)return '<p class="notice">まだ対局が記録されていません。</p>';
@@ -153,7 +155,7 @@ $('players').addEventListener('change',()=>{syncFromUI();persist()});
 ['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()}));
 $('saveSetup').onclick=()=>{syncFromUI();persist();renderInputs();alert('設定を保存しました')};
 $('addRound').onclick=addRound;
-$('clearRound').onclick=()=>renderInputs();
+$('clearRound').onclick=()=>{data.draft={};persist();renderInputs()};
 $('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、新しい1日を始めますか？'))return;data.rounds=[];persist();renderInputs();renderSummary();switchTab('entry')};
 function canvasCard(){
 const n=players(),w=1000,pad=55,line=46,head=230,roundH=60+n*42,statsH=150+ n*110,h=head+data.rounds.length*roundH+statsH+pad*2;
