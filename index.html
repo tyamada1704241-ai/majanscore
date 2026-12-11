@@ -89,7 +89,7 @@ const $=id=>document.getElementById(id);
 const KEY='majanscore_v1';
 const defaults=()=>({mode:4,start:25000,ret:25000,rate:100,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[20,10,-10,-20],uma3:[20,0,-20],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,feeRank:4,yakumanOn:false,rounds:[],draft:{}});
 let data=load();
-function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;if(d.feeRank==null)d.feeRank=4;return d}catch(e){return defaults()}}
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(!saved._rulesV2){if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;d._rulesV2=true}if(d.feeRank==null)d.feeRank=4;return d}catch(e){return defaults()}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できません。端末の空き容量を確認してください。')}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function players(){return Number(data.mode)}
