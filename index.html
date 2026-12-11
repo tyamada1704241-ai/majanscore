@@ -129,6 +129,12 @@ for(let i=0;i<players();i++){
  if(plus===''&&minus===''){alert(participants[i]+'のスコアを入力してください');return}
  raw.push({name:participants[i],score:net('score',i),yakuman:net('yakuman',i)});
 }
+const scoreSum=raw.reduce((sum,p)=>sum+Number(p.score||0),0);
+if(Math.abs(scoreSum)>0.000001){alert('スコアの合計が合っていません。全員分のプラス・マイナスを確認してください。\\n現在の合計：'+fmt(scoreSum));return}
+if(data.yakumanOn){
+ const yakumanSum=raw.reduce((sum,p)=>sum+Number(p.yakuman||0),0);
+ if(Math.abs(yakumanSum)>0.000001){alert('役満祝儀の合計が合っていません。全員分のプラス・マイナスを確認してください。\\n現在の合計：'+fmt(yakumanSum));return}
+}
 const result=calcRound(raw);
 data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};data.draftParticipants=participants.slice();persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');
 }
