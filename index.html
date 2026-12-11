@@ -71,7 +71,7 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <div class="panel hidden" id="chipsPanel"><h2>1日のチップ入力</h2><div id="dayChips"></div></div>
 <div class="panel"><h2>順位回数・確率</h2><div id="rankStats"></div></div>
 <div class="panel"><h2>対局一覧</h2><div id="history"></div></div>
-<div class="panel"><h2>スコアカード</h2><p class="notice">全対局の一覧・合計・順位確率を画像にします。iPhone/iPadでは共有メニューから「画像を保存」を選ぶと写真アプリに保存できます。</p><button class="btn" id="saveImage">📷 スコアカードを画像で保存</button><p id="saveMessage" class="notice"></p></div>
+<div class="panel"><h2>スコアカード</h2><p class="notice">全対局のスコア・ハマー・順位確率を画像にします。iPhone/iPadでは共有メニューから「画像を保存」を選ぶと写真アプリに保存できます。</p><button class="btn" id="saveImage">📷 スコアカードを画像で保存</button><p id="saveMessage" class="notice"></p></div>
 </section>
 </main><footer>麻雀スコア · データはこの端末内に保存</footer>
 <script>
@@ -153,7 +153,7 @@ $('addRound').onclick=addRound;
 $('clearRound').onclick=()=>{data.draft={};persist();renderInputs()};
 $('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、対局をスタートしますか？'))return;data.rounds=[];data.dayChips={};persist();renderInputs();renderSummary();switchTab('entry')};
 function canvasCard(){
-const n=players(),w=1000,pad=55,line=46,head=230,roundH=60+n*42,statsH=150+ n*110,h=head+data.rounds.length*roundH+statsH+pad*2;
+const n=players(),w=1000,pad=55,line=46,head=230,roundH=60+n*42,statsH=80,h=head+data.rounds.length*roundH+statsH+pad*2;
 const c=document.createElement('canvas');c.width=w;c.height=Math.max(800,h);const x=c.getContext('2d');
 x.fillStyle='#101a2b';x.fillRect(0,0,w,c.height);x.fillStyle='#ffffff';x.font='bold 46px sans-serif';x.fillText('麻雀スコアカード',pad,85);
 x.fillStyle='#a8b6ca';x.font='24px sans-serif';x.fillText(new Date().toLocaleDateString('ja-JP')+' ・ '+n+'人打ち ・ '+data.rounds.length+'回',pad,130);
