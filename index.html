@@ -50,7 +50,7 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 </div>
 <div class="panel">
 <h2>順位ウマ（ハマー）</h2><div id="umaFields" class="grid"></div>
-<p class="notice">順位ウマは自由に変更できます。初期値は4人打ち：+20 / +10 / -10 / -20、3人打ち：+20 / 0 / -20です。</p>
+<p class="notice">順位ウマは自由に変更できます。初期値は4人打ち：+30 / +10 / -10 / -30、3人打ち：+30 / 0 / -30です。</p>
 </div>
 <div class="panel">
 <h2>追加ルール</h2>
@@ -87,9 +87,9 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 <script>
 const $=id=>document.getElementById(id);
 const KEY='majanscore_v1';
-const defaults=()=>({mode:4,start:25000,ret:25000,rate:100,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[20,10,-10,-20],uma3:[20,0,-20],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,feeRank:4,yakumanOn:false,rounds:[],draft:{}});
+const defaults=()=>({mode:4,start:25000,ret:25000,rate:100,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[30,10,-10,-30],uma3:[30,0,-30],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,feeRank:4,yakumanOn:false,rounds:[],dayChips:{},draft:{}});
 let data=load();
-function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(!saved._rulesV2){if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;d._rulesV2=true}if(d.feeRank==null)d.feeRank=4;return d}catch(e){return defaults()}}
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(!saved._rulesV2){if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;d._rulesV2=true}if(d.feeRank==null)d.feeRank=4;if(JSON.stringify(d.uma4)==='[20,10,-10,-20]')d.uma4=[30,10,-10,-30];if(JSON.stringify(d.uma3)==='[20,0,-20]')d.uma3=[30,0,-30];if(!d.dayChips)d.dayChips={};return d}catch(e){return defaults()}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できません。端末の空き容量を確認してください。')}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function players(){return Number(data.mode)}
