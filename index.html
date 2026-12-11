@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a2b">
+<title>麻雀スコア</title>
+<style>
+:root{--bg:#0c1422;--panel:#152238;--panel2:#1c2c45;--line:#30425d;--text:#f3f6fb;--muted:#a8b6ca;--green:#39d6a0;--gold:#f2c66d;--red:#ff7e83;--blue:#77b7ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101d31,#0a1220 60%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+header{padding:22px 17px 15px;position:sticky;top:0;background:#101b2bed;backdrop-filter:blur(14px);z-index:5;border-bottom:1px solid #263850}
+h1{font-size:22px;margin:0;font-weight:850;letter-spacing:.04em}header p{margin:5px 0 0;color:var(--muted);font-size:12px}
+main{max-width:760px;margin:auto;padding:14px}
+.tabs{display:flex;gap:7px;margin:0 0 14px}.tab{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:11px 5px;border-radius:12px;font-weight:750}.tab.active{background:var(--green);color:#082219;border-color:var(--green)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:13px;box-shadow:0 8px 24px #0002}
+.panel h2{font-size:16px;margin:0 0 13px;display:flex;align-items:center;justify-content:space-between}.sub{color:var(--muted);font-size:12px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{min-width:0}.field.full{grid-column:1/-1}label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+input,select{width:100%;min-width:0;background:#0e192a;border:1px solid #3a4d68;color:var(--text);border-radius:10px;padding:11px 10px;font-size:16px;outline:none}input:focus,select:focus{border-color:var(--green)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--green);vertical-align:middle}
+.toggleline{display:flex;align-items:center;justify-content:space-between;background:#101c2e;border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin:9px 0;gap:10px}.toggleline label{margin:0;color:var(--text);font-size:14px}
+.btn{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:800;background:var(--green);color:#09241b;cursor:pointer}.btn.secondary{background:#263a56;color:var(--text);border:1px solid #435976}.btn.danger{background:#4a2935;color:#ffd9dc;border:1px solid #79414c}.btn.small{padding:8px 11px;font-size:13px}.btn:disabled{opacity:.4}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions .btn{flex:1}
+.playerSetup{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:8px;margin:8px 0}.seat{color:var(--green);font-weight:900;text-align:center}
+.notice{font-size:12px;color:var(--muted);line-height:1.6;margin-top:9px}.hidden{display:none!important}
+.roundCard{background:#101c2e;border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0}
+.roundHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:800}.entry{display:grid;grid-template-columns:minmax(70px,1fr) 1fr 1fr;gap:7px;align-items:center;margin:7px 0}.entry .pname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry input{padding:9px 7px;font-size:15px}.entry small{display:block;color:var(--muted);font-size:10px;margin-bottom:3px}
+.resultTable{width:100%;border-collapse:collapse;font-size:13px}.resultTable th,.resultTable td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}.resultTable th:first-child,.resultTable td:first-child{text-align:left}.resultTable th{color:var(--muted);font-weight:650}.pos{color:var(--green);font-weight:850}.neg{color:var(--red);font-weight:850}
+.statGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{background:#101c2e;border:1px solid var(--line);border-radius:12px;padding:11px}.stat b{display:block;font-size:19px;margin-top:4px}.stat span{font-size:11px;color:var(--muted)}
+.roundSummary{padding:10px 0;border-bottom:1px solid var(--line)}.roundSummary:last-child{border:0}
+.rankBars{display:grid;gap:9px}.rankRow{display:grid;grid-template-columns:48px 1fr 65px;gap:8px;align-items:center;font-size:12px}.bar{height:9px;background:#293a52;border-radius:20px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);border-radius:20px}
+footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.statGrid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🀄 麻雀スコア</h1><p>対局記録・順位・ハマーをまとめて管理</p></header>
+<main>
+<div class="tabs"><button class="tab active" data-tab="setup">① 設定</button><button class="tab" data-tab="entry">② 対局入力</button><button class="tab" data-tab="summary">③ 集計・保存</button></div>
+<section id="setup" class="view">
+<div class="panel">
+<h2>対局の基本設定 <span class="sub">最初に設定</span></h2>
+<div class="grid">
+<div class="field"><label>対局形式</label><select id="mode"><option value="4">4人打ち</option><option value="3">3人打ち</option></select></div>
+<div class="field"><label>持ち点</label><select id="start"><option>25000</option><option selected>30000</option><option>35000</option></select></div>
+<div class="field"><label>返し点</label><select id="return"><option>25000</option><option selected>30000</option><option>35000</option><option>40000</option></select></div>
+<div class="field"><label>レート（ハマー／1,000点）</label><input id="rate" type="number" min="0" step="0.1" value="10"></div>
+</div>
+<div id="players"></div>
+<p class="notice">名前を入力してください。3人打ちに切り替えると4人目は集計対象外になります。</p>
+</div>
+<div class="panel">
+<h2>順位ウマ（ハマー）</h2><div id="umaFields" class="grid"></div>
+<p class="notice">順位ウマは自由に変更できます。初期値は4人打ち：+20 / +10 / -10 / -20、3人打ち：+20 / 0 / -20です。</p>
+</div>
+<div class="panel">
+<h2>追加ルール</h2>
+<div class="toggleline"><label for="tobiOn">トビ賞を設定する</label><input id="tobiOn" type="checkbox"></div>
+<div id="tobiBox" class="grid hidden"><div class="field"><label>トビ賞（ハマー）</label><input id="tobiVal" type="number" value="10"></div></div>
+<div class="toggleline"><label for="yakitoriOn">やきとりを設定する</label><input id="yakitoriOn" type="checkbox"></div>
+<div id="yakitoriBox" class="grid hidden"><div class="field"><label>やきとり罰符（ハマー／人）</label><input id="yakitoriVal" type="number" value="10"></div></div>
+<div class="toggleline"><label for="chipOn">チップあり</label><input id="chipOn" type="checkbox"></div>
+<div id="chipBox" class="grid hidden"><div class="field"><label>チップ1枚（ハマー）</label><select id="chipVal"></select></div></div>
+<div class="toggleline"><label for="feeOn">場代あり</label><input id="feeOn" type="checkbox"></div>
+<div id="feeBox" class="grid hidden"><div class="field"><label>場代（ハマー／1人・1回）</label><select id="feeVal"><option>100</option><option>200</option><option>300</option></select></div></div>
+<div class="toggleline"><label for="yakumanOn">役満祝儀あり</label><input id="yakumanOn" type="checkbox"></div>
+<div id="yakumanBox" class="grid hidden"><div class="field"><label>役満祝儀（ハマー／1回）</label><select id="yakumanVal"></select></div></div>
+</div>
+<div class="panel">
+<h2>データ管理</h2><div class="actions"><button class="btn secondary" id="saveSetup">設定を保存</button><button class="btn danger" id="newDay">新しい1日を始める</button></div>
+<p class="notice">入力内容・対局結果はこの端末のブラウザ内に自動保存されます。ブラウザのデータ削除や別端末への変更では引き継がれません。</p>
+</div>
+</section>
+<section id="entry" class="view hidden">
+<div class="panel"><h2>対局結果を入力 <span class="sub" id="roundCount">第1回</span></h2><p class="notice">終了時の持ち点を入力。チップはプラス・マイナスの枚数、役満は祝儀を受け取る回数を入力してください。</p>
+<div id="roundInputs"></div>
+<div class="actions"><button class="btn" id="addRound">この対局を記録する</button><button class="btn secondary" id="clearRound">入力をクリア</button></div><p class="notice">記録後は順位・ハマーが自動計算され、次の対局入力欄に進みます。</p>
+</div>
+<div class="panel"><h2>記録済み対局</h2><div id="roundList"></div></div>
+</section>
+<section id="summary" class="view hidden">
+<div class="panel"><h2>1日の合計</h2><div id="totals"></div></div>
+<div class="panel"><h2>順位回数・確率</h2><div id="rankStats"></div></div>
+<div class="panel"><h2>対局一覧</h2><div id="history"></div></div>
+<div class="panel"><h2>スコアカード</h2><p class="notice">全対局の一覧・合計・順位確率を画像にします。iPhone/iPadでは共有メニューから「画像を保存」を選ぶと写真アプリに保存できます。</p><button class="btn" id="saveImage">📷 スコアカードを画像で保存</button><p id="saveMessage" class="notice"></p></div>
+</section>
+</main><footer>麻雀スコア · データはこの端末内に保存</footer>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='majanscore_v1';
+const defaults=()=>({mode:4,start:30000,ret:30000,rate:10,names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],uma4:[20,10,-10,-20],uma3:[20,0,-20],tobiOn:false,tobiVal:10,yakitoriOn:false,yakitoriVal:10,chipOn:false,chipVal:100,feeOn:false,feeVal:100,yakumanOn:false,yakumanVal:1000,rounds:[]});
+let data=load();
+function load(){try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できません。端末の空き容量を確認してください。')}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function players(){return Number(data.mode)}
+function val(id){return $(id).value}
+function syncFromUI(){
+data.mode=Number(val('mode'));data.start=Number(val('start'));data.ret=Number(val('return'));data.rate=Number(val('rate'))||0;
+data.names=Array.from({length:4},(_,i)=>$('name'+i)?.value||('プレイヤー'+(i+1)));
+data.tobiOn=$('tobiOn').checked;data.tobiVal=Number(val('tobiVal'))||0;data.yakitoriOn=$('yakitoriOn').checked;data.yakitoriVal=Number(val('yakitoriVal'))||0;
+data.chipOn=$('chipOn').checked;data.chipVal=Number(val('chipVal'));data.feeOn=$('feeOn').checked;data.feeVal=Number(val('feeVal'));data.yakumanOn=$('yakumanOn').checked;data.yakumanVal=Number(val('yakumanVal'));
+data.uma4=Array.from({length:4},(_,i)=>Number($('uma4_'+i)?.value)||0);data.uma3=Array.from({length:3},(_,i)=>Number($('uma3_'+i)?.value)||0);
+}
+function renderSetup(){
+$('mode').value=data.mode;$('start').value=data.start;$('return').value=data.ret;$('rate').value=data.rate;
+$('players').innerHTML=Array.from({length:4},(_,i)=>'<div class="playerSetup '+(i>=players()?'hidden':'')+'"><div class="seat">'+(i+1)+'</div><input id="name'+i+'" maxlength="12" value="'+esc(data.names[i])+'" placeholder="プレイヤー名"></div>').join('');
+$('umaFields').innerHTML=Array.from({length:players()},(_,i)=>'<div class="field"><label>'+(i+1)+'位</label><input id="uma'+players()+'_'+i+'" type="number" value="'+(players()===4?data.uma4[i]:data.uma3[i])+'"></div>').join('');
+['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).checked=!!data[id]);
+$('tobiVal').value=data.tobiVal;$('yakitoriVal').value=data.yakitoriVal;$('chipVal').value=data.chipVal;$('feeVal').value=data.feeVal;$('yakumanVal').value=data.yakumanVal;
+['tobiBox','yakitoriBox','chipBox','feeBox','yakumanBox'].forEach((id,i)=>$(id).classList.toggle('hidden',![$('tobiOn').checked,$('yakitoriOn').checked,$('chipOn').checked,$('feeOn').checked,$('yakumanOn').checked][i]));
+$('chipVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*100)+'">'+((i+1)*100)+'</option>').join('');$('chipVal').value=data.chipVal;
+$('yakumanVal').innerHTML=Array.from({length:10},(_,i)=>'<option value="'+((i+1)*1000)+'">'+((i+1)*1000)+'</option>').join('');$('yakumanVal').value=data.yakumanVal;
+}
+function renderInputs(){
+$('roundCount').textContent='第'+(data.rounds.length+1)+'回';
+$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><span class="sub">終了時の点数</span></div><div class="grid"><div class="field"><label>持ち点</label><input id="score'+i+'" type="number" inputmode="numeric" placeholder="例 35000"></div>'+(data.chipOn?'<div class="field"><label>チップ枚数（±）</label><input id="chip'+i+'" type="number" inputmode="numeric" value="0"></div>':'')+(data.yakumanOn?'<div class="field"><label>役満祝儀回数</label><input id="yakuman'+i+'" type="number" min="0" inputmode="numeric" value="0"></div>':'')+(data.yakitoriOn?'<div class="field"><label>やきとり</label><select id="yakitori'+i+'"><option value="0">なし</option><option value="1">あり</option></select></div>':'')+'</div></div>').join('');
+$('roundList').innerHTML=renderHistory();
+}
+function calcRound(raw){
+const n=players(), sorted=raw.map((p,i)=>({i,score:p.score})).sort((a,b)=>b.score-a.score);
+let ranks=Array(n);let pos=0;
+while(pos<n){let end=pos+1;while(end<n&&sorted[end].score===sorted[pos].score)end++;let avg=((pos+1)+end)/2;for(let j=pos;j<end;j++)ranks[sorted[j].i]=avg;pos=end}
+const uma=n===4?data.uma4:data.uma3;
+let out=raw.map((p,i)=>{let rank=ranks[i],u=0;for(let k=Math.floor(rank);k<=Math.ceil(rank);k++)if(k>=1&&k<=n)u+=uma[k-1]/(Math.ceil(rank)-Math.floor(rank)+1);return {...p,rank,base:(p.score-data.ret)/1000*data.rate,uma:u,chip:(p.chips||0)*(data.chipOn?data.chipVal:0),yakuman:(p.yakuman||0)*(data.yakumanOn?data.yakumanVal:0),yakitori:0,tobi:0,fee:data.feeOn?-data.feeVal:0}});
+if(data.tobiOn){let bust=out.filter(p=>p.score<0);if(bust.length){out.forEach(p=>{if(p.score>=0)p.tobi+=data.tobiVal*bust.length;else p.tobi-=data.tobiVal*(n-bust.length)})}}
+if(data.yakitoriOn){let birds=out.filter(p=>p.isYakitori);if(birds.length){let each=data.yakitoriVal*birds.length/(n-birds.length||1);out.forEach(p=>p.yakitori=p.isYakitori?-data.yakitoriVal:each)}}
+out.forEach(p=>p.total=p.base+p.uma+p.chip+p.yakuman+p.yakitori+p.tobi+p.fee);
+return out;
+}
+function addRound(){
+syncFromUI();let raw=[];
+for(let i=0;i<players();i++){let s=$('score'+i).value;if(s===''){alert(data.names[i]+'の持ち点を入力してください');return}raw.push({name:data.names[i],score:Number(s),chips:Number($('chip'+i)?.value||0),yakuman:Number($('yakuman'+i)?.value||0),isYakitori:$('yakitori'+i)?.value==='1'})}
+const result=calcRound(raw);data.rounds.push({number:data.rounds.length+1,raw,result});persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');}
+function fmt(x){return (x>0?'+':'')+Number(x.toFixed(2)).toLocaleString('ja-JP',{maximumFractionDigits:2})}
+function renderHistory(){
+if(!data.rounds.length)return '<p class="notice">まだ対局が記録されていません。</p>';
+return data.rounds.map(r=>'<div class="roundSummary"><b>第'+r.number+'回</b><table class="resultTable"><tr><th>名前</th><th>順位</th><th>点数</th><th>ハマー</th></tr>'+r.result.slice().sort((a,b)=>a.rank-b.rank).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+(Number.isInteger(p.rank)?p.rank+'位':p.rank+'位')+'</td><td>'+p.score.toLocaleString()+'</td><td class="'+(p.total>=0?'pos':'neg')+'">'+fmt(p.total)+'</td></tr>').join('')+'</table><button class="btn danger small" onclick="deleteRound('+r.number+')">この回を削除</button></div>').join('');
+}
+function deleteRound(no){if(!confirm('第'+no+'回を削除しますか？'))return;data.rounds=data.rounds.filter(r=>r.number!==no).map((r,i)=>({...r,number:i+1}));persist();renderInputs();renderSummary()}
+function renderSummary(){
+const n=players(), names=data.names.slice(0,n), total=names.map((name,i)=>({name,score:0,ham:0,chip:0,yakuman:0,fee:0,counts:Array(n).fill(0)}));
+data.rounds.forEach(r=>r.result.forEach(p=>{let t=total.find(x=>x.name===p.name);if(!t)return;t.score+=p.score;t.ham+=p.total;t.chip+=p.chip;t.yakuman+=p.yakuman;t.fee+=p.fee;t.counts[Math.max(0,Math.min(n-1,Math.round(p.rank)-1))]++}));
+$('totals').innerHTML='<div class="statGrid">'+total.map(t=>'<div class="stat"><span>'+esc(t.name)+'</span><b class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</b><span>ハマー合計</span></div>').join('')+'</div><table class="resultTable"><tr><th>名前</th><th>点数合計</th><th>ハマー</th></tr>'+total.map(t=>'<tr><td>'+esc(t.name)+'</td><td>'+t.score.toLocaleString()+'</td><td class="'+(t.ham>=0?'pos':'neg')+'">'+fmt(t.ham)+'</td></tr>').join('')+'</table><p class="notice">ハマー＝（持ち点－返し点）÷1,000×レート＋ウマ＋チップ＋祝儀＋トビ賞＋やきとり－場代</p>';
+const games=data.rounds.length;
+$('rankStats').innerHTML=games?'<div class="rankBars">'+total.map(t=>'<div style="margin-bottom:12px"><b>'+esc(t.name)+'</b>'+t.counts.map((c,i)=>'<div class="rankRow"><span>'+(i+1)+'位 '+c+'回</span><div class="bar"><i style="width:'+(c/games*100)+'%"></i></div><span>'+Math.round(c/games*1000)/10+'%</span></div>').join('')+'</div>').join('')+'</div><p class="notice">確率＝各順位の回数 ÷ 対局数（'+games+'回）。同点は順位ウマを平均配分します。</p>':'<p class="notice">対局を記録すると順位回数・確率が表示されます。</p>';
+$('history').innerHTML=renderHistory();
+}
+function switchTab(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='entry')renderInputs();if(id==='summary')renderSummary();window.scrollTo(0,0)}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+$('mode').addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()});
+['start','return','rate'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();persist()}));
+$('players').addEventListener('change',()=>{syncFromUI();persist()});
+['tobiOn','yakitoriOn','chipOn','feeOn','yakumanOn'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()}));
+$('saveSetup').onclick=()=>{syncFromUI();persist();renderInputs();alert('設定を保存しました')};
+$('addRound').onclick=addRound;
+$('clearRound').onclick=()=>renderInputs();
+$('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、新しい1日を始めますか？'))return;data.rounds=[];persist();renderInputs();renderSummary();switchTab('entry')};
+function canvasCard(){
+const n=players(),w=1000,pad=55,line=46,head=230,roundH=60+n*42,statsH=150+ n*110,h=head+data.rounds.length*roundH+statsH+pad*2;
+const c=document.createElement('canvas');c.width=w;c.height=Math.max(800,h);const x=c.getContext('2d');
+x.fillStyle='#101a2b';x.fillRect(0,0,w,c.height);x.fillStyle='#ffffff';x.font='bold 46px sans-serif';x.fillText('麻雀スコアカード',pad,85);
+x.fillStyle='#a8b6ca';x.font='24px sans-serif';x.fillText(new Date().toLocaleDateString('ja-JP')+' ・ '+n+'人打ち ・ '+data.rounds.length+'回',pad,130);
+let y=190;
+function text(t,xx,yy,color='#f3f6fb',font='24px sans-serif'){x.fillStyle=color;x.font=font;x.fillText(String(t),xx,yy)}
+function lineDraw(yy){x.strokeStyle='#30425d';x.beginPath();x.moveTo(pad,yy);x.lineTo(w-pad,yy);x.stroke()}
+data.rounds.forEach(r=>{text('第'+r.number+'回',pad,y,'#39d6a0','bold 27px sans-serif');y+=42;text('名前',pad,y,'#a8b6ca');text('順位',480,y,'#a8b6ca');text('持ち点',620,y,'#a8b6ca');text('ハマー',820,y,'#a8b6ca');y+=16;lineDraw(y);r.result.slice().sort((a,b)=>a.rank-b.rank).forEach(p=>{y+=37;text(p.name,pad,y);text(p.rank+'位',480,y);text(p.score.toLocaleString(),620,y);text(fmt(p.total),820,y,p.total>=0?'#39d6a0':'#ff7e83','bold 24px sans-serif')});y+=30;lineDraw(y);y+=22});
+text('1日の合計',pad,y,'#39d6a0','bold 32px sans-serif');y+=55;
+const sums=data.names.slice(0,n).map(name=>{let ham=0,counts=Array(n).fill(0);data.rounds.forEach(r=>r.result.forEach(p=>{if(p.name===name){ham+=p.total;counts[Math.max(0,Math.min(n-1,Math.round(p.rank)-1))]++}}));return{name,ham,counts}});
+sums.forEach(s=>{text(s.name,pad,y,'#f3f6fb','bold 24px sans-serif');text(fmt(s.ham)+' ハマー',350,y,s.ham>=0?'#39d6a0':'#ff7e83','bold 25px sans-serif');y+=39;text(s.counts.map((v,i)=>(i+1)+'位 '+v+'回 '+(data.rounds.length?(v/data.rounds.length*100).toFixed(1):'0.0')+'%').join('　'),pad+10,y,'#a8b6ca','20px sans-serif');y+=40;lineDraw(y);y+=20});
+text('ハマー＝点数差×レート＋ウマ・祝儀等',pad,c.height-35,'#8294ad','18px sans-serif');
+return c;
+}
+$('saveImage').onclick=async()=>{if(!data.rounds.length){alert('対局を1回以上記録してください');return}const btn=$('saveImage');btn.disabled=true;$('saveMessage').textContent='画像を作成しています…';try{const c=canvasCard();const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw new Error('画像の作成に失敗しました');const file=new File([blob],'麻雀スコアカード.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'麻雀スコアカード'});$('saveMessage').textContent='共有メニューから「画像を保存」を選んでください。'}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='麻雀スコアカード.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);$('saveMessage').textContent='画像をダウンロードしました。写真アプリへ保存してください。'}}catch(e){if(e.name!=='AbortError'){$('saveMessage').textContent='保存できませんでした。ブラウザの共有・ダウンロード設定をご確認ください。'}}finally{btn.disabled=false}};
+renderSetup();renderInputs();renderSummary();
+</script>
+</body></html>
