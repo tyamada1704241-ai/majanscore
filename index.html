@@ -62,7 +62,7 @@ footer{text-align:center;color:#6f829c;font-size:11px;padding:10px}
 </section>
 <section id="entry" class="view hidden">
 <div class="panel"><h2>対局結果を入力 <span class="sub" id="roundCount">第1回</span></h2><p class="notice">対局のスコアをプラス・マイナスで入力します。役満祝儀は順位判定に含めず、別途スコアとして加算します。チップは1日の最後にまとめて入力します。</p>
-<div id="roundInputs"></div>
+<div id="roundMembers"></div><div id="roundInputs"></div>
 <div class="actions"><button class="btn" id="addRound">この対局を記録する</button><button class="btn secondary" id="clearRound">入力をクリア</button></div><p class="notice">記録後は順位・ハマーが自動計算され、次の対局入力欄に進みます。</p>
 </div>
 <div class="panel"><h2>記録済み対局</h2><div id="roundList"></div></div>
@@ -80,10 +80,12 @@ const $=id=>document.getElementById(id);
 const KEY='majanscore_v1';
 const defaults=()=>({mode:4,rate:100,date:new Date().toLocaleDateString('sv-SE'),names:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'],chipOn:false,chipVal:100,feeOn:false,feeVal:300,feeRank:4,yakumanOn:false,rounds:[],dayChips:{},draft:{}});
 let data=load();
-function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(!saved._rulesV2){if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;d._rulesV2=true}if(d.feeRank==null)d.feeRank=4;if(JSON.stringify(d.uma4)==='[20,10,-10,-20]')d.uma4=[30,10,-10,-30];if(JSON.stringify(d.uma3)==='[20,0,-20]')d.uma3=[30,0,-30];if(!saved._fee300){if(d.feeVal==null||d.feeVal===100)d.feeVal=300;d._fee300=true}if(!d.dayChips)d.dayChips={};if(!d.date)d.date=new Date().toLocaleDateString('sv-SE');return d}catch(e){return defaults()}}
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');const d=Object.assign(defaults(),saved);if(!saved._rulesV2){if(saved.start===30000)d.start=25000;if(saved.ret===30000)d.ret=25000;if(saved.rate===10)d.rate=100;d._rulesV2=true}if(d.feeRank==null)d.feeRank=4;if(JSON.stringify(d.uma4)==='[20,10,-10,-20]')d.uma4=[30,10,-10,-30];if(JSON.stringify(d.uma3)==='[20,0,-20]')d.uma3=[30,0,-30];if(!saved._fee300){if(d.feeVal==null||d.feeVal===100)d.feeVal=300;d._fee300=true}if(!d.dayChips)d.dayChips={};if(!Array.isArray(d.members))d.members=[];if(!d.date)d.date=new Date().toLocaleDateString('sv-SE');return d}catch(e){return defaults()}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('保存できません。端末の空き容量を確認してください。')}}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function players(){return Number(data.mode)}
+function memberList(){const out=[];const add=name=>{name=String(name||'').trim();if(name&&!out.includes(name))out.push(name)};(data.names||[]).forEach(add);(data.members||[]).forEach(add);(data.rounds||[]).forEach(r=>(r.result||r.raw||[]).forEach(p=>add(p.name)));return out}
+function currentParticipants(){const saved=data.draftParticipants;if(Array.isArray(saved)&&saved.length===players()&&new Set(saved).size===players())return saved.slice();return data.names.slice(0,players())}
 function val(id){return $(id).value}
 function syncFromUI(){
 data.mode=Number(val('mode'));data.rate=Number(val('rate'))||0;
@@ -100,14 +102,18 @@ $('feeVal').value=String(data.feeVal||300);const last=players();$('feeRank').inn
 }
 function renderInputs(){
 $('roundCount').textContent='第'+(data.rounds.length+1)+'回';
+const roster=memberList(),selected=currentParticipants();data.draftParticipants=selected;
+$('roundMembers').innerHTML='<div class="roundCard"><div class="roundHead"><span>今回の参加メンバー</span><button type="button" class="btn secondary small" id="addMember">＋新しいメンバー</button></div>'+selected.map((name,i)=>'<div class="playerSetup"><div class="seat">'+(i+1)+'</div><select class="participantSelect" data-seat="'+i+'">'+roster.map(v=>'<option value="'+esc(v)+'" '+(v===name?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></div>').join('')+'<p class="notice">対局ごとに参加メンバーを選べます。同じ対局で同じ人は選べません。</p></div>';
+document.querySelectorAll('.participantSelect').forEach(el=>el.addEventListener('change',()=>{const next=Array.from(document.querySelectorAll('.participantSelect')).map(x=>x.value);if(new Set(next).size!==next.length){alert('同じ対局に同じ人は選べません');el.value=data.draftParticipants[Number(el.dataset.seat)];return}data.draftParticipants=next;persist();renderInputs()}));
+$('addMember').onclick=()=>{const name=prompt('追加するメンバー名を入力してください');if(!name||!name.trim())return;const clean=name.trim();if(memberList().includes(clean)){alert('同じ名前のメンバーがいます');return}data.members=data.members||[];data.members.push(clean);persist();renderInputs()};
 const pair=(k,label,i)=>'<div class="field"><label>'+label+'（＋）</label><input id="'+k+'Plus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(data.draft?.[k+'Plus'+i]??'')+'" placeholder="0"></div><div class="field"><label>'+label+'（−）</label><input id="'+k+'Minus'+i+'" type="number" min="0" step="any" inputmode="decimal" value="'+(data.draft?.[k+'Minus'+i]??'')+'" placeholder="0"></div>';
-$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(data.names[i])+'</span><button type="button" class="winnerBtn" onclick="setFirst('+i+')">1位</button></div><div class="grid">'+pair('score','スコア',i)+(data.yakumanOn?pair('yakuman','役満祝儀（スコア）',i):'')+'</div></div>').join('');
+$('roundInputs').innerHTML=Array.from({length:players()},(_,i)=>'<div class="roundCard"><div class="roundHead"><span>'+esc(selected[i])+'</span><button type="button" class="winnerBtn" onclick="setFirst('+i+')">1位</button></div><div class="grid">'+pair('score','スコア',i)+(data.yakumanOn?pair('yakuman','役満祝儀（スコア）',i):'')+'</div></div>').join('');
 for(let i=0;i<players();i++)['score','yakuman'].forEach(k=>['Plus','Minus'].forEach(s=>{const el=$(k+s+i);if(el)el.addEventListener('input',()=>{data.draft=data.draft||{};data.draft[k+s+i]=el.value;persist()})}));
 $('roundList').innerHTML=renderHistory();
 }
 function setFirst(winner){const n=players();let others=0;for(let i=0;i<n;i++)if(i!==winner)others+=Number($('scorePlus'+i)?.value||0)-Number($('scoreMinus'+i)?.value||0);const target=-others;const plus=$('scorePlus'+winner),minus=$('scoreMinus'+winner);if(!plus||!minus)return;plus.value=target>=0?String(target):'';minus.value=target<0?String(Math.abs(target)):'';data.draft=data.draft||{};data.draft['scorePlus'+winner]=plus.value;data.draft['scoreMinus'+winner]=minus.value;persist();}
 function calcRound(raw){
-const n=players(), sorted=raw.map((p,i)=>({i,score:Number(p.score||0)})).sort((a,b)=>b.score-a.score);
+const n=raw.length, sorted=raw.map((p,i)=>({i,score:Number(p.score||0)})).sort((a,b)=>b.score-a.score);
 const ranks=Array(n);let pos=0;
 while(pos<n){let end=pos+1;while(end<n&&sorted[end].score===sorted[pos].score)end++;const avg=(pos+1+end)/2;for(let j=pos;j<end;j++)ranks[sorted[j].i]=avg;pos=end}
 let out=raw.map((p,i)=>{const rank=ranks[i],yakuman=Number(p.yakuman||0);return {...p,rank,yakuman,fee:0,total:(Number(p.score||0)+yakuman)*data.rate}});
@@ -116,14 +122,14 @@ out.forEach(p=>p.total+=p.fee);
 return out;
 }
 function addRound(){
-syncFromUI();const raw=[],net=(k,i)=>Number($(k+'Plus'+i)?.value||0)-Number($(k+'Minus'+i)?.value||0);
+syncFromUI();const raw=[],participants=currentParticipants(),net=(k,i)=>Number($(k+'Plus'+i)?.value||0)-Number($(k+'Minus'+i)?.value||0);
 for(let i=0;i<players();i++){
  const plus=$('scorePlus'+i).value,minus=$('scoreMinus'+i).value;
- if(plus===''&&minus===''){alert(data.names[i]+'のスコアを入力してください');return}
- raw.push({name:data.names[i],score:net('score',i),yakuman:net('yakuman',i)});
+ if(plus===''&&minus===''){alert(participants[i]+'のスコアを入力してください');return}
+ raw.push({name:participants[i],score:net('score',i),yakuman:net('yakuman',i)});
 }
 const result=calcRound(raw);
-data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');
+data.rounds.push({number:data.rounds.length+1,raw,result});data.draft={};data.draftParticipants=data.names.slice(0,players());persist();renderInputs();renderSummary();alert('第'+data.rounds.length+'回を記録しました');
 }
 function fmt(x){return (x>0?'+':'')+Number(x.toFixed(2)).toLocaleString('ja-JP',{maximumFractionDigits:2})}
 function renderHistory(){
@@ -131,16 +137,15 @@ if(!data.rounds.length)return '<p class="notice">まだ対局が記録されて�
 return data.rounds.map(r=>'<div class="roundSummary"><b>第'+r.number+'回</b><table class="resultTable"><tr><th>名前</th><th>順位</th><th>スコア</th><th>ハマー</th></tr>'+r.result.slice().sort((a,b)=>a.rank-b.rank).map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+p.rank+'位</td><td class="'+(p.score>=0?'pos':'neg')+'">'+fmt(p.score)+'</td><td class="'+(p.total>=0?'pos':'neg')+'">'+fmt(p.total)+'</td></tr>').join('')+'</table><button class="btn danger small" onclick="deleteRound('+r.number+')">この回を削除</button></div>').join('');
 }function deleteRound(no){if(!confirm('第'+no+'回を削除しますか？'))return;data.rounds=data.rounds.filter(r=>r.number!==no).map((r,i)=>({...r,number:i+1}));persist();renderInputs();renderSummary()}
 function renderSummary(){
-const n=players(),names=data.names.slice(0,n);
+const names=memberList();
 $('chipsPanel').classList.toggle('hidden',!data.chipOn);
 if(data.chipOn){
  $('dayChips').innerHTML=names.map((name,i)=>{const v=data.dayChips?.[name]||{plus:0,minus:0};return '<div class="roundCard"><b>'+esc(name)+'</b><div class="grid"><div class="field"><label>チッププラス（枚）</label><input type="number" min="0" step="1" id="dayChipPlus'+i+'" value="'+(v.plus||'')+'" placeholder="0"></div><div class="field"><label>チップマイナス（枚）</label><input type="number" min="0" step="1" id="dayChipMinus'+i+'" value="'+(v.minus||'')+'" placeholder="0"></div></div></div>'}).join('');
  names.forEach((name,i)=>['Plus','Minus'].forEach(s=>{const el=$('dayChip'+s+i);el.addEventListener('change',()=>{data.dayChips=data.dayChips||{};data.dayChips[name]=data.dayChips[name]||{plus:0,minus:0};data.dayChips[name][s.toLowerCase()]=Number(el.value||0);persist()})}));
 }
-const total=names.map(name=>({name,counts:Array(n).fill(0)}));
-data.rounds.forEach(r=>r.result.forEach(p=>{const t=total.find(x=>x.name===p.name);if(t)t.counts[Math.max(0,Math.min(n-1,Math.round(p.rank)-1))]++}));
+const total=rankTotals();
 const games=data.rounds.length;
-$('rankStats').innerHTML=games?'<div class="rankBars">'+total.map(t=>'<div style="margin-bottom:12px"><b>'+esc(t.name)+'</b>'+t.counts.map((v,i)=>'<div class="rankRow"><span>'+(i+1)+'位 '+v+'回</span><div class="bar"><i style="width:'+(v/games*100)+'%"></i></div><span>'+Math.round(v/games*1000)/10+'%</span></div>').join('')+'</div>').join('')+'</div><p class="notice">順位は役満祝儀を除いたスコアの高い順で判定します。</p>':'<p class="notice">対局を記録すると順位回数・確率が表示されます。</p>';
+$('rankStats').innerHTML=games?'<div class="rankBars">'+total.map(t=>'<div style="margin-bottom:12px"><b>'+esc(t.name)+' <span class="sub">参加 '+t.games+'回</span></b>'+t.counts.map((v,i)=>'<div class="rankRow"><span>'+(i+1)+'位 '+v+'回</span><div class="bar"><i style="width:'+(t.games?v/t.games*100:0)+'%"></i></div><span>'+(t.games?(v/t.games*100).toFixed(1):'0.0')+'%</span></div>').join('')+'</div>').join('')+'</div><p class="notice">順位は役満祝儀を除いたスコアの高い順で判定します。</p>':'<p class="notice">対局を記録すると順位回数・確率が表示されます。</p>';
 renderDailyResult();$('history').innerHTML=renderHistory();
 }
 function switchTab(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==id));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));if(id==='entry')renderInputs();if(id==='summary')renderSummary();window.scrollTo(0,0)}
@@ -150,12 +155,12 @@ $('rate').addEventListener('change',()=>{syncFromUI();persist()});
 $('players').addEventListener('change',()=>{syncFromUI();persist()});
 ['chipOn','feeOn','yakumanOn'].forEach(id=>$(id).addEventListener('change',()=>{syncFromUI();renderSetup();persist();renderInputs()}));
 $('saveSetup').onclick=()=>{syncFromUI();persist();renderInputs();alert('設定を保存しました')};
-$('resetSettings').onclick=()=>{if(!confirm('設定を初期値に戻しますか？記録済みの対局結果は残ります。'))return;const rounds=data.rounds;const dayChips=data.dayChips||{};data=defaults();data.rounds=rounds;data.dayChips=dayChips;persist();renderSetup();renderInputs();renderSummary();alert('設定を初期値に戻しました')};
+$('resetSettings').onclick=()=>{if(!confirm('設定を初期値に戻しますか？記録済みの対局結果は残ります。'))return;const rounds=data.rounds;const dayChips=data.dayChips||{};data=defaults();data.rounds=rounds;data.dayChips=dayChips;data.members=[];persist();renderSetup();renderInputs();renderSummary();alert('設定を初期値に戻しました')};
 $('addRound').onclick=addRound;
 $('clearRound').onclick=()=>{data.draft={};persist();renderInputs()};
-$('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、対局をスタートしますか？'))return;data.rounds=[];data.dayChips={};data.date=new Date().toLocaleDateString('sv-SE');persist();renderInputs();renderSummary();switchTab('entry')};
+$('newDay').onclick=()=>{if(!confirm('現在の対局記録を消去して、対局をスタートしますか？'))return;data.rounds=[];data.dayChips={};data.members=[];data.draftParticipants=data.names.slice(0,players());data.date=new Date().toLocaleDateString('sv-SE');persist();renderInputs();renderSummary();switchTab('entry')};
 function dailyTotals(){
- const n=players(),names=data.names.slice(0,n);
+ const names=memberList();
  const rows=names.map(name=>({name,score:0,hama:0}));
  let venue=0;
  data.rounds.forEach(r=>{r.result.forEach(p=>{const t=rows.find(x=>x.name===p.name);if(t){t.score+=Number(p.score||0)+Number(p.yakuman||0);t.hama+=Number(p.total||0);venue-=Number(p.fee||0)}})});
@@ -168,7 +173,7 @@ function renderDailyResult(){
  $('dailyResult').innerHTML='<table class="resultTable"><tr><th>名前</th><th>スコア</th><th>ハマー</th></tr>'+body+'<tr><td><b>場代</b></td><td>—</td><td class="'+(venue>=0?'pos':'neg')+'">'+fmt(venue)+'</td></tr></table><p class="notice">ハマーは対局分にチップを加算した1日合計です。場代は別行で表示しています。</p>';
 }
 function canvasCard(){
- const n=players(),w=1000,pad=55,h=850;
+ const n=players(),w=1200,pad=55,h=Math.max(850,380+memberList().length*52+rankTotals().length*players()*32);
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
  x.fillStyle='#101a2b';x.fillRect(0,0,w,h);x.fillStyle='#ffffff';x.font='bold 46px sans-serif';x.fillText('麻雀 結果発表',pad,78);
  x.fillStyle='#a8b6ca';x.font='25px sans-serif';x.fillText((data.date||new Date().toLocaleDateString('ja-JP'))+' ・ '+n+'人打ち ・ '+data.rounds.length+'回',pad,125);
@@ -180,14 +185,15 @@ function canvasCard(){
  rows.forEach(t=>{y+=48;text(t.name,pad,y);text(fmt(t.score),570,y,t.score>=0?'#39d6a0':'#ff7e83');text(fmt(t.hama),810,y,t.hama>=0?'#39d6a0':'#ff7e83','bold 25px sans-serif')});
  y+=18;lineDraw(y);y+=52;text('場代',pad,y);text('—',570,y);text(fmt(venue),810,y,venue>=0?'#39d6a0':'#ff7e83','bold 25px sans-serif');
  y+=70;text('順位回数・確率',pad,y,'#39d6a0','bold 29px sans-serif');y+=42;
- namesForStats().forEach(t=>{text(t.name,pad,y);let xx=300;t.counts.forEach((v,i)=>{text((i+1)+'位 '+fmt(v)+'回 '+(data.rounds.length?(v/data.rounds.length*100).toFixed(1):'0.0')+'%',xx,y,'#f3f6fb','21px sans-serif');xx+=165});y+=42});
+ namesForStats().forEach(t=>{text(t.name+'（参加'+t.games+'回）',pad,y);let xx=380;t.counts.forEach((v,i)=>{text((i+1)+'位 '+fmt(v)+'回 '+(t.games?(v/t.games*100).toFixed(1):'0.0')+'%',xx,y,'#f3f6fb','21px sans-serif');xx+=190});y+=42});
  return c;
 }
-function namesForStats(){
- const n=players(),names=data.names.slice(0,n),total=names.map(name=>({name,counts:Array(n).fill(0)}));
- data.rounds.forEach(r=>r.result.forEach(p=>{const t=total.find(x=>x.name===p.name);if(t)t.counts[Math.max(0,Math.min(n-1,Math.round(p.rank)-1))]++}));
- return total;
+function rankTotals(){
+ const names=memberList(),n=players(),total=names.map(name=>({name,counts:Array(n).fill(0),games:0}));
+ data.rounds.forEach(r=>r.result.forEach(p=>{const t=total.find(x=>x.name===p.name);if(t){t.games++;t.counts[Math.max(0,Math.min(n-1,Math.round(p.rank)-1))]++}}));
+ return total.filter(t=>t.games>0);
 }
+function namesForStats(){return rankTotals();}
 $('saveImage').onclick=async()=>{if(!data.rounds.length){alert('対局を1回以上記録してください');return}const btn=$('saveImage');btn.disabled=true;$('saveMessage').textContent='画像を作成しています…';try{const c=canvasCard();const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw new Error('画像の作成に失敗しました');const file=new File([blob],'麻雀スコアカード.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'麻雀スコアカード'});$('saveMessage').textContent='共有メニューから「画像を保存」を選んでください。'}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='麻雀スコアカード.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);$('saveMessage').textContent='画像をダウンロードしました。写真アプリへ保存してください。'}}catch(e){if(e.name!=='AbortError'){$('saveMessage').textContent='保存できませんでした。ブラウザの共有・ダウンロード設定をご確認ください。'}}finally{btn.disabled=false}};
 renderSetup();renderInputs();renderSummary();
 </script>
